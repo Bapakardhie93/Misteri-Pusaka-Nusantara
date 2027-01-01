@@ -2,6 +2,19 @@
 
 Prototype web playable 2D top-down pixel art berbasis Phaser.js. Prototype ini mengikuti core loop GDD: **Explore → Observe → Collect → Analyze → Solve → Unlock → Discover**.
 
+## Keterangan Kelompok 3
+
+| Nama | NIM | Peran |
+|---|---|---|
+| Widya Amelia | 202410370110053 | Ketua Kelompok |
+| Satriya Dwi Mahardhika | 202410370110248 | Analyst |
+| Julianda Wardojo | 202410370110416 | Analyst |
+| Rhiwhuga Dwi. S | 202410370110161 | User Experience |
+| Abdul Halim | 202410370110016 | User Experience |
+| M. Shobahush Sururi. S | 202410370110412 | Designer |
+
+Tanggal pembaruan GDD: 28 Oktober 2026.
+
 ## Menjalankan lokal
 
 ```bash

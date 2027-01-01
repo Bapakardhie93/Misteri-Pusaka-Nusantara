@@ -380,11 +380,19 @@ export class MenuScene extends Phaser.Scene {
 
   credits() {
     const m = this.modalBase('PANDUAN & TENTANG KARYA');
+    m.add(text(this, 'KONTROL PERMAINAN', 326, 164, 11, '#ffe296', { origin: 0.5, fontStyle: 'bold' }));
     m.add(text(
       this,
-      'Misteri Pusaka Nusantara — Edisi Aksi & Budaya\n\n• WASD / Panah : Gerak menjelajah\n• SHIFT : Dash Kilat (kebal sesaat + bayangan)\n• K / J / Klik : Combo 3 Tebas Keris (Hit ke-3 = PAMUNGKAS!)\n• Q / L / Klik Kanan : Jurus Gelombang Keris\n• B : Warung Pusaka (upgrade HP, DMG, Dash & Magnet)\n• E / Space : Interaksi, NPC & Pusaka  •  I : Tas  •  M : Peta',
-      480, 272, 11, '#e2e9e0', { origin: 0.5, align: 'center', lineSpacing: 8 },
+      'WASD / PANAH  Gerak menjelajah\nSHIFT  Dash Kilat & kebal sesaat\nK / J / KLIK  Combo Tebas Keris\nQ / L / KLIK KANAN  Gelombang Keris\nB  Warung Pusaka & upgrade\nE / SPACE  Interaksi  •  I Tas  •  M Peta',
+      326, 224, 9, '#e2e9e0', { origin: 0.5, align: 'center', lineSpacing: 7 },
     ));
+    m.add(text(this, 'KELOMPOK 3', 634, 164, 11, '#ffe296', { origin: 0.5, fontStyle: 'bold' }));
+    m.add(text(
+      this,
+      'Widya Amelia\n202410370110053  •  Ketua Kelompok\n\nSatriya Dwi Mahardhika\n202410370110248  •  Analyst\n\nJulianda Wardojo\n202410370110416  •  Analyst\n\nRhiwhuga Dwi. S\n202410370110161  •  User Experience\n\nAbdul Halim\n202410370110016  •  User Experience\n\nM. Shobahush Sururi. S\n202410370110412  •  Designer',
+      634, 218, 8, '#e2e9e0', { origin: 0.5, align: 'center', lineSpacing: 3 },
+    ));
+    m.add(text(this, 'Misteri Pusaka Nusantara  •  Diperbarui 28 Oktober 2026', 480, 390, 8, '#9bb6ad', { origin: 0.5 }));
     const closeBg = this.add.rectangle(480, 428, 174, 34, 0x263f4c).setStrokeStyle(2, PAL.gold).setInteractive({ useHandCursor: true });
     const closeTxt = text(this, 'KEMBALI', 480, 428, 11, '#f7f2e4', { origin: 0.5, fontStyle: 'bold' });
     closeBg.on('pointerdown', () => { this.audio.sfx('click'); this.closeModal(); });
