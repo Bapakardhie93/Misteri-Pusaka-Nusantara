@@ -3,7 +3,8 @@ import { saveState } from '../data/gameState.js';
 import {
   PAL,
   drawBatikDivider,
-  drawGunungan,
+  drawBhinnekaRibbon,
+  drawGarudaCrest,
   drawPortrait,
   drawStar,
   drawSuryaMandala,
@@ -46,11 +47,12 @@ export class EndingScene extends Phaser.Scene {
       plant(g, 48 + i * 74, 434, 1.15, i % 2 ? PAL.leaf : PAL.leafDark);
     }
 
-    // Rotating luminous Surya Majapahit halo behind crest
-    this.add.image(480, 74, 'glow-gold').setScale(2.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45);
+    // Rotating luminous Surya Majapahit halo behind Garuda Nusantara crest
+    this.add.image(480, 74, 'glow-gold').setScale(2.8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.48);
     this.mandala = this.add.graphics().setPosition(480, 74);
-    drawSuryaMandala(this.mandala, 52, PAL.goldBright, 0.72);
-    drawGunungan(g, 480, 76, 0.62, PAL.goldBright, 0.95);
+    drawSuryaMandala(this.mandala, 54, PAL.goldBright, 0.72);
+    drawGarudaCrest(g, 480, 74, 0.92, PAL.goldBright, 0.96);
+    drawBhinnekaRibbon(g, 330, 110, 300, 6);
 
     // Rising celebratory Lampion lanterns!
     for (let i = 0; i < 12; i += 1) {
@@ -81,15 +83,17 @@ export class EndingScene extends Phaser.Scene {
       524, 258, 13, '#e8ede4', { origin: 0.5, align: 'center', lineSpacing: 7 },
     );
 
-    // Rich journey summary stats
+    // Rich journey & learning summary stats
     const pusakaCount = state.inventory.filter((item) => item.startsWith('pusaka')).length;
+    const examsCount = Object.values(state.examsPassed || {}).filter(Boolean).length;
+    const booksCount = Object.values(state.booksRead || {}).filter(Boolean).length;
     panel(this, 112, 346, 736, 82, 0x11222e, 0.95, 0x5d807a, 10);
     const stats = [
       ['PUSAKA', `${pusakaCount}/3`, '#ffe296'],
+      ['UJIAN', `${examsCount}/5`, '#9ef5ae'],
+      ['BUKU', `${booksCount}/5`, '#ffd46a'],
       ['KOLEKSI', `${state.collectibles?.length || 0}/5`, '#86e2f2'],
       ['KOIN', `${state.coins || 0}`, '#ffd46a'],
-      ['KENDI', `${state.jarsSmashed || 0}`, '#f2a48a'],
-      ['RINTANGAN', `${state.defeated || 0}`, '#b4f0b8'],
       ['COMBO', `x${state.bestCombo || 1}`, '#ffe296'],
     ];
     stats.forEach(([lbl, val, color], i) => {

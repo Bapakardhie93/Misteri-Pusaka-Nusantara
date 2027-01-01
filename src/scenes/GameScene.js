@@ -11,17 +11,24 @@ import { InventoryPanel } from '../ui/InventoryPanel.js';
 import { MapPanel } from '../ui/MapPanel.js';
 import { PausePanel } from '../ui/PausePanel.js';
 import { ShopPanel } from '../ui/ShopPanel.js';
+import { QuizPanel } from '../ui/QuizPanel.js';
+import { EncyclopediaPanel } from '../ui/EncyclopediaPanel.js';
+import { BookPanel } from '../ui/BookPanel.js';
 import {
   PAL,
   crate,
   createInteractable,
   drawBatikDivider,
+  drawBhinnekaRibbon,
   drawChest,
   drawCoin,
   drawCompass,
+  drawGarudaCrest,
+  drawGongStand,
   drawGunungan,
   drawHeartDrop,
   drawJar,
+  drawKambojaTree,
   drawKoi,
   drawLotus,
   drawOrb,
@@ -29,14 +36,18 @@ import {
   drawPedestal,
   drawPenjor,
   drawPortrait,
+  drawPowerup,
   drawRelief,
   drawRug,
   drawRubble,
+  drawRumahGadangRoof,
   drawSplitGate,
   drawSuryaMandala,
   drawTemple,
   drawTorch,
+  drawTreasureChest,
   drawTree,
+  drawUmbulUmbul,
   drawWindow,
   masonry,
   ornamentFrame,
@@ -54,6 +65,8 @@ export class GameScene extends Phaser.Scene {
     this.obstacles = [];
     this.enemies = [];
     this.jars = [];
+    this.bonusChests = [];
+    this.banners = [];
     this.traps = [];
     this.drops = [];
     this.playerWaves = [];
@@ -79,18 +92,26 @@ export class GameScene extends Phaser.Scene {
     this.slashResetTimer = 0;
     this.combo = 0;
     this.comboTimer = 0;
+    this.saktiActive = false;
+    this.buffTimers = { bara: 0, kilat: 0, tirta: 0 };
+    this.pusakaCooldown = 0;
+    this.auraGfx = null;
+    this.sacredTorches = [];
+    this.arenaWave = 0;
+    this.arenaActive = false;
     this.hitstopTimer = 0;
     this.activeDialogClose = null;
     this.dialogNodes = [];
     this.guideArrow = null;
   }
 
-  create() {
+  create(sceneData = {}) {
     this.state = this.registry.get('state');
     this.audio = this.registry.get('audio');
     const firstRun = this.state.firstRun;
     this.state.firstRun = false;
     this.level = this.state.level || 'training';
+    this.zone = sceneData?.zone === 'wing' && ['jawa', 'bali', 'sumatra'].includes(this.level) ? 'wing' : 'main';
     this.data = getLevelDefinition(this.level);
 
     this.saveManager = createSaveManager(this.state);
@@ -101,11 +122,16 @@ export class GameScene extends Phaser.Scene {
     this.mapOverlay = new MapPanel(this);
     this.pausePanel = new PausePanel(this);
     this.shopOverlay = new ShopPanel(this);
+    this.quizOverlay = new QuizPanel(this);
+    this.encyclopediaOverlay = new EncyclopediaPanel(this);
+    this.bookOverlay = new BookPanel(this);
 
     this.objects = [];
     this.obstacles = [];
     this.enemies = [];
     this.jars = [];
+    this.bonusChests = [];
+    this.banners = [];
     this.traps = [];
     this.drops = [];
     this.playerWaves = [];
@@ -132,17 +158,30 @@ export class GameScene extends Phaser.Scene {
     this.slashResetTimer = 0;
     this.combo = 0;
     this.comboTimer = 0;
+    this.saktiActive = false;
+    this.buffTimers = { bara: 0, kilat: 0, tirta: 0 };
+    this.pusakaCooldown = 0;
+    this.sacredTorches = [];
+    this.arenaWave = 0;
+    this.arenaActive = false;
     this.hitstopTimer = 0;
 
     this.audio.startTheme(this.data.theme);
 
     this.drawWorld();
-    this.createTraps();
-    this.createObjects();
-    this.createJars();
-    this.createAmbientFx();
-    this.createPlayer();
-    this.createEnemies();
+    if (this.zone === 'wing') {
+      this.createWingContent();
+      this.createAmbientFx();
+      this.createPlayer();
+    } else {
+      this.createTraps();
+      this.createObjects();
+      this.createJars();
+      this.createBonusChests();
+      this.createAmbientFx();
+      this.createPlayer();
+      this.createEnemies();
+    }
     this.createHUD();
     this.createControls();
     this.refreshObjectStates();
@@ -167,15 +206,17 @@ export class GameScene extends Phaser.Scene {
       this.inputSystem?.destroy();
     });
 
-    if (firstRun && this.level === 'training') {
+    if (firstRun && this.level === 'training' && this.zone === 'main') {
       this.time.delayedCall(280, () => {
         this.dialog(
           'PROLOG • RUMAH JOGLO',
-          '“Peta ini… punya Kakek?”\n\nCari 3 petunjuk berkilau untuk membuka kotak.\n• K / Klik : Combo 3 Tebas Keris!\n• Q / L : Jurus Gelombang Keris!\n• Shift : Dash Kilat  •  B : Warung Pusaka!',
+          '“Peta ini… punya Kakek?”\n\nCari 3 petunjuk berkilau untuk membuka kotak.\n• K / Klik : Combo 3 Tebas Keris!\n• Q / L : Jurus Gelombang  •  R : Skill Pusaka\n• Shift : Dash Kilat  •  N : Ensiklopedia Budaya!',
           null,
           'arka',
         );
       });
+    } else if (this.zone === 'wing') {
+      this.showToast(`SAYAP RAHASIA ${this.level.toUpperCase()}  •  Nyalakan 3 Obor & Ujian Gong!`, '#ffe296');
     } else {
       this.showChapterBanner();
     }
@@ -187,18 +228,20 @@ export class GameScene extends Phaser.Scene {
 
   showChapterBanner() {
     this.audio.sfx('gong');
-    const c = this.add.container(480, 215).setDepth(49).setAlpha(0);
-    const bar = this.add.rectangle(0, 0, 960, 112, 0x060d14, 0.84);
+    const c = this.add.container(480, 212).setDepth(49).setAlpha(0);
+    const bar = this.add.rectangle(0, 0, 960, 128, 0x060d14, 0.88);
     const g = this.add.graphics();
-    drawBatikDivider(g, -300, 300, -44, this.data.accent);
-    drawBatikDivider(g, -300, 300, 44, this.data.accent);
-    drawGunungan(g, -250, 0, 0.65, this.data.accent, 0.9);
-    drawGunungan(g, 250, 0, 0.65, this.data.accent, 0.9);
+    drawBhinnekaRibbon(g, -180, -58, 360, 6);
+    drawBatikDivider(g, -310, 310, -44, this.data.accent);
+    drawBatikDivider(g, -310, 310, 50, this.data.accent);
+    drawGunungan(g, -268, 2, 0.68, this.data.accent, 0.92);
+    drawGunungan(g, 268, 2, 0.68, this.data.accent, 0.92);
     c.add([
       bar, g,
-      text(this, this.data.chapter, 0, -28, 10, this.data.accentHex, { origin: 0.5, fontStyle: 'bold' }),
-      text(this, this.data.title, 0, 0, 28, '#f7f2e4', { origin: 0.5, fontStyle: 'bold' }),
-      text(this, this.data.tagline, 0, 26, 11, '#c5d6ce', { origin: 0.5 }),
+      text(this, `${this.data.chapter}  •  ${this.data.cultureTag || this.data.region}`, 0, -29, 9, this.data.accentHex, { origin: 0.5, fontStyle: 'bold' }),
+      text(this, this.data.title, 0, -2, 28, '#f7f2e4', { origin: 0.5, fontStyle: 'bold' }),
+      text(this, this.data.tagline, 0, 23, 11, '#d8e4dc', { origin: 0.5 }),
+      text(this, `✦ ${this.data.wawasan || ''}`, 0, 40, 8, '#ffe296', { origin: 0.5 }),
     ]);
 
     this.tweens.add({
@@ -207,9 +250,15 @@ export class GameScene extends Phaser.Scene {
       duration: 360,
       ease: 'Power2',
       onComplete: () => {
-        this.tweens.add({ targets: c, alpha: 0, delay: 1500, duration: 480, onComplete: () => c.destroy() });
+        this.tweens.add({ targets: c, alpha: 0, delay: 2200, duration: 520, onComplete: () => c.destroy() });
       },
     });
+  }
+
+  addBanner(x, y, scale = 1, color = PAL.brick, secondary = PAL.goldBright) {
+    const g = this.add.graphics().setDepth(3);
+    this.banners.push({ g, x, y, scale, color, secondary, phase: x * 0.05 });
+    drawUmbulUmbul(g, x, y, scale, color, secondary, 0);
   }
 
   drawWorld() {
@@ -218,13 +267,157 @@ export class GameScene extends Phaser.Scene {
     this.add.tileSprite(480, 294, 880, 404, this.data.floorTex).setDepth(0);
 
     const g = this.add.graphics().setDepth(1);
-    if (this.level === 'training') this.drawTraining(g);
+    if (this.zone === 'wing') this.drawWing(g);
+    else if (this.level === 'training') this.drawTraining(g);
     else if (this.level === 'jawa') this.drawJawa(g);
     else if (this.level === 'bali') this.drawBali(g);
     else if (this.level === 'sumatra') this.drawSumatra(g);
     else if (this.level === 'final') this.drawFinal(g);
 
     roomVignette(g, 40, 92, 880, 404);
+
+    // Dimensional lighting pass: volumetric diagonal god-rays & carved wall inner shadow!
+    const depthFx = this.add.graphics().setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+    const rayColor = this.level === 'sumatra' ? 0xff9d52 : this.level === 'bali' ? 0xb4ffd2 : this.level === 'final' ? 0xffe296 : 0xffdf96;
+    const rayAlpha = this.level === 'final' ? 0.06 : 0.075;
+    depthFx.fillStyle(rayColor, rayAlpha);
+    depthFx.fillTriangle(110, 92, 240, 92, 420, 496);
+    depthFx.fillTriangle(490, 92, 620, 92, 830, 496);
+
+    const wallDrop = this.add.graphics().setDepth(2);
+    wallDrop.fillStyle(0x04070c, 0.34);
+    wallDrop.fillRect(58, 112, 840, 14); // top wall overhang cast shadow
+    wallDrop.fillStyle(0x04070c, 0.2);
+    wallDrop.fillRect(58, 112, 12, 368); // left wall ambient occlusion
+    wallDrop.fillRect(886, 112, 12, 368); // right wall ambient occlusion
+    wallDrop.lineStyle(2, 0xffe8b0, 0.14);
+    wallDrop.strokeRect(58, 112, 840, 368);
+  }
+
+  /** Connected Secret Wing & Optional Wave Arena room for each island! */
+  drawWing(g) {
+    const wallCol = this.level === 'sumatra' ? PAL.brickDark : this.level === 'bali' ? PAL.stoneDark : 0x2c383d;
+    this.wall(g, 40, 92, 880, 20, wallCol);
+    this.wall(g, 40, 480, 880, 16, wallCol);
+    this.wall(g, 40, 92, 18, 404, wallCol);
+    this.wall(g, 898, 92, 22, 404, wallCol);
+
+    // Ornate central arena circle
+    this.add.tileSprite(480, 300, 420, 220, this.level === 'sumatra' ? 'pattern-songket' : 'pattern-parang').setDepth(1).setAlpha(0.35);
+    g.lineStyle(3, this.data.accent, 0.48);
+    g.strokeCircle(480, 300, 126);
+    g.lineStyle(1.5, PAL.goldBright, 0.35);
+    g.strokeCircle(480, 300, 94);
+    drawBhinnekaRibbon(g, 360, 98, 240, 6);
+    drawGongStand(g, 480, 164, 1.05);
+    this.addBanner(210, 148, 0.72, 0xc83a32, PAL.white);
+    this.addBanner(750, 148, 0.72, 0xc83a32, PAL.white);
+    text(this, `SAYAP RAHASIA • ${this.level.toUpperCase()}`, 480, 122, 11, '#ffe296', { origin: 0.5, fontStyle: 'bold' }).setDepth(2);
+    text(this, 'Nyalakan 3 Obor Sakral dengan Keris/E untuk Peti Harta Agung!', 480, 444, 9, '#b8d4c8', { origin: 0.5 }).setDepth(2);
+  }
+
+  createWingContent() {
+    // Portal back to main courtyard
+    this.addObject('portal-main', 92, 300, 'KEMBALI KE PELATARAN', 'portal');
+    // Gong to trigger optional 2-wave combat arena
+    this.addObject('arena-gong', 480, 184, 'GONG UJIAN (ARENA)', 'arenaGong');
+    // Traveling scholar NPC for Nusantara Culture Quiz!
+    this.addObject('quiz-npc', 236, 404, 'KUIS BUDAYA', 'quizNpc', { symbolKey: this.level === 'bali' ? 'bali' : this.level === 'sumatra' ? 'sumatra' : 'jawa' });
+
+    // 3 Sacred Torches to light in the room
+    const torchCoords = [[320, 294], [640, 294], [480, 392]];
+    torchCoords.forEach(([tx, ty], idx) => {
+      const litAlready = Boolean(this.state.wingSolved?.[this.level]);
+      const g = this.add.graphics().setPosition(tx, ty).setDepth(12);
+      const glow = this.add.image(tx, ty - 8, 'glow-gold').setScale(litAlready ? 1.1 : 0.25).setBlendMode(Phaser.BlendModes.ADD).setAlpha(litAlready ? 0.55 : 0.08).setDepth(4);
+      const drawT = (lit) => {
+        g.clear();
+        g.fillStyle(0x4a3228, 1); g.fillRect(-5, 0, 10, 22);
+        g.fillStyle(0x2d3a40, 1); g.fillRect(-9, -4, 18, 6);
+        if (lit) {
+          g.fillStyle(0xff8c42, 1); g.fillCircle(0, -10, 8);
+          g.fillStyle(0xffe26a, 1); g.fillCircle(0, -12, 4.5);
+        } else {
+          g.fillStyle(0x525d60, 1); g.fillCircle(0, -8, 5);
+        }
+      };
+      drawT(litAlready);
+      this.sacredTorches.push({ id: `t${idx}`, x: tx, y: ty, lit: litAlready, g, glow, drawT });
+      this.addObject(`storch-${idx}`, tx, ty, litAlready ? 'OBOR MENYALA' : 'NYALAKAN OBOR', 'sacredTorch', { index: idx });
+    });
+
+    // Bonus reward chest unlocked when all 3 torches are lit
+    const cx = 772;
+    const cy = 300;
+    const cg = this.add.graphics().setPosition(cx, cy).setDepth(12);
+    const cglow = this.add.image(cx, cy, 'glow-gold').setScale(0.9).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.28).setDepth(3);
+    drawTreasureChest(cg, Boolean(this.state.wingSolved?.[this.level]));
+    this.bonusChests.push({ x: cx, y: cy, g: cg, glow: cglow, opened: Boolean(this.state.wingSolved?.[this.level]), locked: !this.state.wingSolved?.[this.level] });
+  }
+
+  lightSacredTorch(index) {
+    const t = this.sacredTorches[index];
+    if (!t || t.lit) return;
+    t.lit = true;
+    t.drawT(true);
+    t.glow.setScale(1.15).setAlpha(0.6);
+    this.audio.sfx('torch');
+    this.spawnFloatingText(t.x, t.y - 26, 'MENYALA!', '#ffe296', 12);
+    this.bumpCombo();
+
+    if (this.sacredTorches.every((item) => item.lit)) {
+      this.state.wingSolved ||= {};
+      this.state.wingSolved[this.level] = true;
+      this.saveManager.addScore(250);
+      this.saveManager.save();
+      this.audio.sfx('powerup');
+      this.cameras.main.shake(180, 0.006);
+      const chest = this.bonusChests[0];
+      if (chest) {
+        chest.locked = false;
+        this.openBonusChest(chest);
+      }
+      this.showToast('✦ 3 OBOR MENYALA! Peti Harta Agung terbuka (+250 Poin)!', '#b4f0b8');
+      this.refreshObjective();
+    }
+  }
+
+  startArenaChallenge() {
+    if (this.arenaActive) {
+      this.showToast('Ujian Kesaktian sedang berlangsung!', '#ffe296');
+      return;
+    }
+    this.arenaActive = true;
+    this.arenaWave = 1;
+    this.audio.startTheme('boss');
+    this.audio.sfx('boss');
+    this.cameras.main.shake(260, 0.008);
+    this.showToast('⚔ UJIAN KESAKTIAN — GELOMBANG 1/2!', '#ffae5a');
+    this.spawnArenaWave(1);
+  }
+
+  spawnArenaWave(wave) {
+    const cfgs = wave === 1
+      ? [
+          { x: 240, y: 200, type: 'snake', name: 'Ular Ujian' },
+          { x: 720, y: 200, type: 'snake', name: 'Ular Ujian' },
+          { x: 480, y: 380, type: 'spirit', name: 'Kala Api Ujian' },
+        ]
+      : [
+          { x: 220, y: 220, type: 'guardian', name: 'Penjaga Ujian' },
+          { x: 740, y: 220, type: 'guardian', name: 'Penjaga Ujian' },
+          { x: 360, y: 390, type: 'spirit', name: 'Kala Bara' },
+          { x: 600, y: 390, type: 'spirit', name: 'Kala Bara' },
+        ];
+    cfgs.forEach((c) => this.enemies.push(new Enemy(this, c)));
+  }
+
+  switchZone(targetZone) {
+    this.audio.sfx('portal');
+    this.cameras.main.fadeOut(280, 7, 13, 20);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.restart({ zone: targetZone });
+    });
   }
 
   wall(g, x, y, w, h, fill = PAL.stoneDark) {
@@ -238,12 +431,16 @@ export class GameScene extends Phaser.Scene {
     this.wall(g, 898, 92, 22, 404, 0x3b332b);
 
     rect(g, 336, 94, 288, 22, 0x5c362c, PAL.gold, 1);
-    this.add.tileSprite(480, 105, 276, 18, 'pattern-batik').setDepth(2).setAlpha(0.95);
+    this.add.tileSprite(480, 105, 276, 18, 'pattern-parang').setDepth(2).setAlpha(0.95);
+    drawBhinnekaRibbon(g, 412, 92, 136, 6);
     drawWindow(g, 118, 96, 82, 44);
     drawWindow(g, 760, 96, 82, 44);
-    this.add.image(159, 198, 'glow-gold').setScale(1.8, 1.4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.26).setDepth(2);
-    this.add.image(801, 198, 'glow-gold').setScale(1.8, 1.4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.26).setDepth(2);
+    this.add.image(159, 198, 'glow-gold').setScale(1.8, 1.4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.28).setDepth(2);
+    this.add.image(801, 198, 'glow-gold').setScale(1.8, 1.4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.28).setDepth(2);
     drawRug(g, 352, 286, 256, 134, PAL.brick);
+    this.add.tileSprite(480, 353, 240, 118, 'pattern-batik').setDepth(2).setAlpha(0.55);
+    drawGongStand(g, 266, 152, 0.88);
+    drawGunungan(g, 694, 152, 0.56, PAL.goldBright, 0.82);
 
     rect(g, 358, 148, 244, 54, 0x6e4a35, PAL.soilDark, 2);
     rect(g, 372, 156, 216, 34, 0xa2764f, PAL.gold, 1);
@@ -279,6 +476,11 @@ export class GameScene extends Phaser.Scene {
     this.add.image(480, 150, 'glow-gold').setScale(2.1, 1.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setDepth(2);
     rect(g, 376, 154, 208, 28, 0x6f3e35, PAL.goldBright, 1);
     text(this, 'RUANG PUSAKA', 480, 168, 10, '#ffe296', { origin: 0.5, fontStyle: 'bold' }).setDepth(2);
+    this.addBanner(298, 150, 0.78, 0xc83a32, PAL.white);
+    this.addBanner(662, 150, 0.78, 0xc83a32, PAL.white);
+    this.addBanner(88, 396, 0.72, PAL.gold, PAL.brick);
+    this.addBanner(872, 396, 0.72, PAL.gold, PAL.brick);
+    this.add.tileSprite(480, 325, 296, 128, 'pattern-parang').setDepth(2).setAlpha(0.32);
 
     masonry(g, 74, 202, 140, 32, 0x465659);
     masonry(g, 746, 202, 140, 32, 0x465659);
@@ -328,7 +530,12 @@ export class GameScene extends Phaser.Scene {
     drawLotus(g, 266, 245, 0.72); drawLotus(g, 356, 240, 0.6);
     drawLotus(g, 608, 246, 0.72); drawLotus(g, 704, 242, 0.62);
     drawLotus(g, 280, 390, 0.78); drawLotus(g, 664, 386, 0.78);
-    drawPalm(g, 134, 146, 1.0); drawPalm(g, 826, 146, 1.0); drawPalm(g, 134, 440, 1.0); drawPalm(g, 826, 440, 1.0);
+    drawKambojaTree(g, 134, 146, 0.96); drawKambojaTree(g, 826, 146, 0.96);
+    drawPalm(g, 134, 440, 1.0); drawPalm(g, 826, 440, 1.0);
+    this.addBanner(216, 150, 0.72, PAL.goldBright, PAL.brick);
+    this.addBanner(744, 150, 0.72, PAL.goldBright, PAL.brick);
+    this.addBanner(424, 148, 0.62, 0xc83a32, PAL.white);
+    this.addBanner(536, 148, 0.62, 0xf7f2e4, PAL.gold);
     [[118, 216], [842, 216], [118, 408], [842, 408]].forEach(([x, y]) => stone(g, x - 26, y - 24, 52, 48, 0x5c6e6a));
     drawTorch(g, 386, 160); drawTorch(g, 574, 160);
   }
@@ -345,7 +552,11 @@ export class GameScene extends Phaser.Scene {
     rays.fillTriangle(520, 92, 740, 92, 890, 480);
 
     rect(g, 362, 114, 236, 62, 0x824234, PAL.goldBright, 2);
-    text(this, 'RUANG PUSAKA', 480, 130, 9, '#ffe296', { origin: 0.5, fontStyle: 'bold' }).setDepth(2);
+    drawRumahGadangRoof(g, 480, 128, 0.86, 0x5c261d, PAL.goldBright);
+    text(this, 'RUANG PUSAKA', 480, 160, 9, '#ffe296', { origin: 0.5, fontStyle: 'bold' }).setDepth(2);
+    this.addBanner(294, 148, 0.72, PAL.brick, PAL.goldBright);
+    this.addBanner(666, 148, 0.72, PAL.brick, PAL.goldBright);
+    this.add.tileSprite(480, 324, 276, 116, 'pattern-songket').setDepth(2).setAlpha(0.7);
     masonry(g, 74, 152, 138, 42, 0x8a4536); masonry(g, 748, 152, 138, 42, 0x8a4536);
     this.addObstacle(74, 152, 138, 36); this.addObstacle(748, 152, 138, 36);
     drawRubble(g, 250, 186, 0.85, PAL.brick); drawRubble(g, 710, 186, 0.85, PAL.brick);
@@ -369,6 +580,20 @@ export class GameScene extends Phaser.Scene {
     this.finalMandala = this.add.graphics().setPosition(480, 304).setDepth(2);
     drawSuryaMandala(this.finalMandala, 120, PAL.goldBright, 0.55);
     this.add.image(480, 304, 'glow-gold').setScale(2.8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.28).setDepth(1);
+    drawGarudaCrest(g, 480, 108, 0.68, PAL.goldBright, 0.85);
+    drawBhinnekaRibbon(g, 340, 466, 280, 6);
+    text(this, 'BHINNEKA TUNGGAL IKA', 480, 456, 8, '#ffe296', { origin: 0.5, fontStyle: 'bold' }).setDepth(3);
+    // Decorative heritage emblems representing wider archipelago diversity!
+    [[96, 304, 'KALIMANTAN', 0x7fe089], [864, 304, 'SULAWESI', 0x86e2f2], [96, 412, 'PAPUA', 0xe8875a], [864, 412, 'MALUKU', 0xd8a8f0]].forEach(([px, py, name, col]) => {
+      g.fillStyle(col, 0.18);
+      g.fillCircle(px, py, 20);
+      g.lineStyle(1.5, col, 0.72);
+      g.strokeCircle(px, py, 20);
+      drawGunungan(g, px, py, 0.28, col, 0.9);
+      text(this, name, px, py + 28, 7, '#cfd8d2', { origin: 0.5, fontStyle: 'bold' }).setDepth(3);
+    });
+    this.addBanner(294, 152, 0.66, 0xc83a32, PAL.white);
+    this.addBanner(666, 152, 0.66, 0xc83a32, PAL.white);
     this.finalBeams = this.add.graphics().setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
     this.redrawFinalBeams();
 
@@ -467,11 +692,15 @@ export class GameScene extends Phaser.Scene {
       this.addObject('note', 480, 174, 'CATATAN KAKEK', 'clue', { portrait: 'kakek', note: 'Urutan kotak: Matahari → Burung → Air.', dialog: 'Catatan Kakek:\n“Tiga tanda membuka kotak peninggalan: Matahari, Burung, lalu Air.”' });
       this.addObject('drawer', 772, 212, 'PETI LACI', 'clue', { note: 'Simbol kedua yang terukir adalah Burung.', dialog: 'Di bawah debu laci, simbol Burung terukir di urutan tengah.' });
       this.addObject('shelf', 150, 232, 'KAIN TUA', 'clue', { note: 'Matahari menghadap timur (pertama), Air mengalir terakhir.', dialog: 'Pada kain tua di rak keluarga:\n“Matahari terbit lebih dulu, Air mengalir setelah Burung.”' });
+      this.addObject('book-training', 340, 240, 'BUKU BACAAN (KISI-KISI)', 'book');
       this.addObject('chest', 778, 378, 'KOTAK KAKEK', 'chest');
       this.addObject('map', 298, 356, 'PETA PERJALANAN', 'map');
       this.addObject('c-keris-mini', 112, 392, 'BENDA BUDAYA', 'collectible');
+      this.addObject('quiz-npc', 640, 412, 'KUIS BUDAYA', 'quizNpc', { symbolKey: 'jawa' });
     } else if (this.level === 'jawa') {
-      this.addObject('npc-jawa', 318, 412, 'TETUA CANDI', 'npc', { symbolKey: 'jawa', portrait: 'npc-jawa', dialog: '“Tiga fragmen relief tersebar di candi.\nAwas duri lantai & semburan ular! Tekan B kapan saja untuk belanja di Warung Pusaka.”' });
+      this.addObject('npc-jawa', 318, 412, 'TETUA CANDI', 'npc', { symbolKey: 'jawa', portrait: 'npc-jawa', dialog: '“Baca Kitab Candi & Warisan Jawa di pelataran selatan sebagai kisi-kisi Ujian Budaya!\nMasuki Sayap Rahasia di timur untuk 3 Obor Sakral & Arena Ujian.”' });
+      this.addObject('book-jawa', 636, 412, 'KITAB CANDI (KISI-KISI)', 'book');
+      this.addObject('portal-wing', 864, 300, 'SAYAP RAHASIA →', 'portal');
       this.addObject('fragA', 138, 302, 'FRAGMEN I', 'fragment');
       this.addObject('fragB', 822, 302, 'FRAGMEN II', 'fragment');
       this.addObject('fragC', 480, 224, 'FRAGMEN III', 'fragment');
@@ -479,7 +708,9 @@ export class GameScene extends Phaser.Scene {
       this.addObject('relic', 480, 152, 'PUSAKA I', 'relic');
       this.addObject('c-lontar', 114, 154, 'BENDA BUDAYA', 'collectible');
     } else if (this.level === 'bali') {
-      this.addObject('npc-bali', 392, 434, 'TETUA TAMAN', 'npc', { symbolKey: 'bali', portrait: 'npc-bali', dialog: '“Hati-hati! Saat keempat prasasti terkumpul, Barong Bayangan akan menjaga gerbang tengah.\nGunakan Jurus Gelombang Keris (Q/L) untuk melawannya!”' });
+      this.addObject('npc-bali', 392, 434, 'TETUA TAMAN', 'npc', { symbolKey: 'bali', portrait: 'npc-bali', dialog: '“Pelajari Lontar Pura & Taman Tirta untuk kisi-kisi Ujian Budaya Bali!\nKalahkan Barong Bayangan di gerbang tengah dan masukilah Sayap Rahasia di timur.”' });
+      this.addObject('book-bali', 576, 434, 'LONTAR PURA (KISI-KISI)', 'book');
+      this.addObject('portal-wing', 864, 300, 'SAYAP RAHASIA →', 'portal');
       this.addObject('symbol0', 118, 216, 'PRASASTI MATAHARI', 'symbol', { symbolKey: 'sun', note: 'Prasasti #1: Matahari — cahaya pertama.', dialog: 'PRASASTI 1/4 — MATAHARI\n“Cahaya fajar membuka langkah pertama.”' });
       this.addObject('symbol2', 842, 216, 'PRASASTI AIR', 'symbol', { symbolKey: 'water', note: 'Prasasti #2: Air — mengalir kedua.', dialog: 'PRASASTI 2/4 — AIR\n“Air tenang menyucikan langkah kedua.”' });
       this.addObject('symbol1', 118, 408, 'PRASASTI BURUNG', 'symbol', { symbolKey: 'bird', note: 'Prasasti #3: Burung — melintas ketiga.', dialog: 'PRASASTI 3/4 — BURUNG\n“Sayap burung memandu urutan ketiga.”' });
@@ -488,7 +719,9 @@ export class GameScene extends Phaser.Scene {
       this.addObject('relic', 480, 152, 'PUSAKA II', 'relic');
       this.addObject('c-canang', 480, 232, 'BENDA BUDAYA', 'collectible');
     } else if (this.level === 'sumatra') {
-      this.addObject('npc-sumatra', 356, 434, 'MUSAFIR BATA', 'npc', { symbolKey: 'sumatra', portrait: 'npc-sumatra', dialog: '“Pecahkan Guci Api merah di dekat musuh untuk ledakan berantai!\nTiga artefak akan memanggil Panglima Bata!”' });
+      this.addObject('npc-sumatra', 356, 434, 'MUSAFIR BATA', 'npc', { symbolKey: 'sumatra', portrait: 'npc-sumatra', dialog: '“Baca Gulungan Gadang & Songket sebelum ujian akhir Sumatera!\nPecahkan Guci Api merah di dekat musuh untuk ledakan berantai.”' });
+      this.addObject('book-sumatra', 610, 434, 'GULUNGAN GADANG (KISI-KISI)', 'book');
+      this.addObject('portal-wing', 864, 300, 'SAYAP RAHASIA →', 'portal');
       this.addObject('artifact0', 142, 236, 'ARTEFAK TOPENG', 'artifact', { symbolKey: 'mask', note: 'Topeng → Pedestal 2.', dialog: 'TOPENG KUNO ditemukan!\nSiluet wajah berukir cocok di Pedestal tengah.' });
       this.addObject('artifact1', 818, 236, 'ARTEFAK GENTA', 'artifact', { symbolKey: 'bell', note: 'Genta → Pedestal 3.', dialog: 'GENTA PERUNGGU ditemukan!\nCari ukiran genta di Pedestal ketiga.' });
       this.addObject('artifact2', 480, 212, 'ARTEFAK CAKRA', 'artifact', { symbolKey: 'chakra', note: 'Cakra → Pedestal 1.', dialog: 'CAKRA KUNO ditemukan!\nRoda berjari enam cocok di Pedestal pertama.' });
@@ -499,9 +732,42 @@ export class GameScene extends Phaser.Scene {
       this.addObject('altar0', 186, 214, 'ALTAR JAWA', 'altar');
       this.addObject('altar1', 774, 214, 'ALTAR BALI', 'altar');
       this.addObject('altar2', 480, 162, 'ALTAR SUMATERA', 'altar');
+      this.addObject('book-final', 480, 424, 'PUSTAKA NUSANTARA (KISI-KISI)', 'book');
       this.addObject('message', 480, 304, 'SEGEL PESAN', 'puzzle');
       this.addObject('c-bintang', 818, 412, 'BENDA BUDAYA', 'collectible');
+      this.addObject('quiz-npc', 152, 412, 'KUIS BUDAYA', 'quizNpc', { symbolKey: 'bali' });
     }
+  }
+
+  createBonusChests() {
+    const spots = {
+      training: [],
+      jawa: [[138, 434]],
+      bali: [[822, 152]],
+      sumatra: [[818, 430]],
+      final: [[154, 412]],
+    };
+    (spots[this.level] || []).forEach(([x, y]) => {
+      const glow = this.add.image(x, y, 'glow-gold').setScale(0.95).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.36).setDepth(3);
+      const g = this.add.graphics().setPosition(x, y).setDepth(10 + Math.round(y / 20));
+      drawTreasureChest(g, false);
+      this.bonusChests.push({ x, y, g, glow, opened: false });
+    });
+  }
+
+  openBonusChest(chest) {
+    if (chest.opened) return;
+    chest.opened = true;
+    drawTreasureChest(chest.g, true);
+    chest.glow.setAlpha(0.05);
+    this.audio.sfx('chest');
+    this.cameras.main.shake(150, 0.006);
+    this.spawnFloatingText(chest.x, chest.y - 26, 'PETI HARTA!', '#ffe296', 14);
+    for (let i = 0; i < 6; i += 1) {
+      this.spawnDrop(chest.x + Phaser.Math.Between(-10, 10), chest.y, 'coin');
+    }
+    const buffPool = ['bara', 'kilat', 'tirta'];
+    this.spawnDrop(chest.x, chest.y - 6, buffPool[Math.floor(Math.random() * buffPool.length)]);
   }
 
   createJars() {
@@ -569,8 +835,11 @@ export class GameScene extends Phaser.Scene {
       this.audio.sfx('smash');
     }
 
-    if (this.health < this.maxHealth && Math.random() < 0.36) {
+    if (this.health < this.maxHealth && Math.random() < 0.3) {
       this.spawnDrop(jar.x, jar.y, 'heart');
+    } else if (Math.random() < 0.18) {
+      const buffPool = ['bara', 'kilat', 'tirta'];
+      this.spawnDrop(jar.x, jar.y, buffPool[Math.floor(Math.random() * buffPool.length)]);
     } else {
       this.spawnDrop(jar.x, jar.y, 'coin');
       if (Math.random() < 0.55) this.spawnDrop(jar.x + 8, jar.y, 'coin');
@@ -627,6 +896,7 @@ export class GameScene extends Phaser.Scene {
   spawnBossIfNeeded() {
     if (this.activeBoss || this.state.bossDefeated?.[this.level]) return false;
     const cfgMap = {
+      jawa: { x: 480, y: 245, bossKind: 'jawa', name: 'BUTO BATU CANDI', maxHealth: 10 },
       bali: { x: 480, y: 260, bossKind: 'bali', name: 'BARONG BAYANGAN', maxHealth: 12 },
       sumatra: { x: 480, y: 250, bossKind: 'sumatra', name: 'PANGLIMA BATA', maxHealth: 14 },
       final: { x: 480, y: 240, bossKind: 'final', name: 'PENJAGA AGUNG INGATAN', maxHealth: 18 },
@@ -637,11 +907,67 @@ export class GameScene extends Phaser.Scene {
     const boss = new Enemy(this, { ...cfg, type: 'boss' });
     this.enemies.push(boss);
     this.activeBoss = boss;
+    this.audio.startTheme('boss');
     this.audio.sfx('boss');
     this.cameras.main.shake(320, 0.01);
     this.showBossBar(cfg.name);
     this.showToast(`⚠ BOSS MUNCUL: ${cfg.name}!`, '#ff8c69');
     return true;
+  }
+
+  /** Unique active skill powered by collected Pusaka! (Key R) */
+  usePusakaSkill() {
+    if (this.uiLocked || !this.playerEntity) return;
+    if (this.pusakaCooldown > 0) {
+      this.showToast(`SKILL PUSAKA siap dalam ${Math.ceil(this.pusakaCooldown / 1000)}s`, '#a8d4e0');
+      return;
+    }
+    const hasJawa = this.state.inventory.includes('pusaka-jawa');
+    const hasBali = this.state.inventory.includes('pusaka-bali');
+    const hasSumatra = this.state.inventory.includes('pusaka-sumatra');
+    if (!hasJawa && !hasBali && !hasSumatra) {
+      this.showToast('Kumpulkan Pusaka Jawa/Bali/Sumatera untuk membuka Skill [R]!', '#ffe296');
+      this.audio.sfx('wrong');
+      return;
+    }
+
+    this.pusakaCooldown = 9000;
+    this.playerEntity.setAction('attack', 300);
+
+    if (hasSumatra) {
+      // Bara Songket: 8 blazing crescent waves in all directions!
+      this.audio.sfx('wave');
+      this.cameras.main.shake(200, 0.008);
+      for (let i = 0; i < 8; i += 1) {
+        this.spawnPlayerWave((i / 8) * Math.PI * 2, (this.state.attackPower || 1) + 1, 1.05);
+      }
+      this.spawnFloatingText(this.player.x, this.player.y - 36, 'BARA SONGKET!', '#ffae5a', 14);
+    } else if (hasBali) {
+      // Tirta Suci: heal +1 heart & activate Perisai Tirta shield!
+      this.health = Math.min(this.maxHealth, this.health + 1);
+      this.buffTimers.tirta = 12000;
+      this.refreshHealth();
+      this.audio.sfx('heal');
+      this.spawnFloatingText(this.player.x, this.player.y - 36, 'TIRTA SUCI! +1 HP', '#7ef098', 13);
+    } else {
+      // Hentakan Candi: seismic golden shockwave around Arka!
+      this.audio.sfx('quake');
+      this.cameras.main.shake(240, 0.009);
+      const ring = this.add.circle(this.player.x, this.player.y, 18, PAL.goldBright, 0.25).setStrokeStyle(5, PAL.goldBright).setDepth(28);
+      this.tweens.add({ targets: ring, scale: 8, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+      this.enemies.forEach((enemy) => {
+        if (enemy.dead) return;
+        if (Phaser.Math.Distance.Between(this.player.x, this.player.y, enemy.x, enemy.y) < 165) {
+          const killed = enemy.takeDamage((this.state.attackPower || 1) + 2, this.player.x, this.player.y);
+          this.spawnFloatingText(enemy.x, enemy.y - 26, killed ? 'KALAH!' : 'HENTAK!', '#ffe296');
+        }
+      });
+      this.jars.forEach((jar) => {
+        if (!jar.broken && Phaser.Math.Distance.Between(this.player.x, this.player.y, jar.x, jar.y) < 150) this.smashJar(jar);
+      });
+      this.spawnFloatingText(this.player.x, this.player.y - 36, 'HENTAKAN CANDI!', '#ffe296', 14);
+    }
+    this.refreshObjective();
   }
 
   showBossBar(name) {
@@ -662,6 +988,7 @@ export class GameScene extends Phaser.Scene {
   spawnDrop(x, y, type = 'coin') {
     const g = this.add.graphics().setPosition(x, y).setDepth(15);
     if (type === 'heart') drawHeartDrop(g);
+    else if (type === 'bara' || type === 'kilat' || type === 'tirta') drawPowerup(g, type, 0);
     else drawCoin(g, 0);
     this.drops.push({ x, y, g, type, vx: Phaser.Math.Between(-65, 65), vy: Phaser.Math.Between(-90, -35), age: 0 });
   }
@@ -738,6 +1065,7 @@ export class GameScene extends Phaser.Scene {
     this.playerEntity = new Player(this, sx, sy);
     this.player = this.playerEntity.container;
     this.pgfx = this.playerEntity.graphics;
+    this.auraGfx = this.add.graphics().setDepth(9);
     this.guideArrow = this.add.graphics().setDepth(24);
   }
 
@@ -748,19 +1076,22 @@ export class GameScene extends Phaser.Scene {
         { x: 240, y: 390, type: 'snake', name: 'Ular Batu', patrolRange: 64 },
         { x: 720, y: 390, type: 'snake', name: 'Ular Batu', patrolRange: 64 },
         { x: 480, y: 205, type: 'guardian', name: 'Penjaga Candi', patrolRange: 42 },
+        { x: 260, y: 176, type: 'spirit', name: 'Kala Api', patrolRange: 40 },
       ],
       bali: [
         { x: 240, y: 310, type: 'guardian', name: 'Bayangan Penjaga', patrolRange: 48 },
         { x: 720, y: 310, type: 'snake', name: 'Ular Kolam', patrolRange: 48 },
+        { x: 700, y: 178, type: 'spirit', name: 'Kala Tirta', patrolRange: 40 },
       ],
       sumatra: [
         { x: 245, y: 310, type: 'guardian', name: 'Prajurit Bata', patrolRange: 42 },
         { x: 715, y: 310, type: 'snake', name: 'Ular Rawa', patrolRange: 42 },
-        { x: 480, y: 205, type: 'snake', name: 'Ular Pusaka', patrolRange: 50 },
+        { x: 480, y: 205, type: 'spirit', name: 'Kala Bata', patrolRange: 50 },
       ],
       final: [
         { x: 310, y: 416, type: 'guardian', name: 'Penjaga Ingatan', patrolRange: 50 },
         { x: 650, y: 416, type: 'guardian', name: 'Penjaga Ingatan', patrolRange: 50 },
+        { x: 480, y: 224, type: 'spirit', name: 'Kala Surya', patrolRange: 50 },
       ],
     };
     this.enemies = (layouts[this.level] || []).map((cfg) => new Enemy(this, cfg));
@@ -805,25 +1136,41 @@ export class GameScene extends Phaser.Scene {
     // Action buttons
     const btn = (x, w, label, fn, accent) => {
       const bg = this.add.rectangle(x, 24, w, 28, 0x152732, 0.96).setStrokeStyle(1.5, accent).setDepth(41).setInteractive({ useHandCursor: true });
-      const lbl = text(this, label, x, 24, 9, '#edf2ec', { origin: 0.5, fontStyle: 'bold' }).setDepth(42);
+      const lbl = text(this, label, x, 24, 8.5, '#edf2ec', { origin: 0.5, fontStyle: 'bold' }).setDepth(42);
       bg.on('pointerover', () => { bg.setFillStyle(0x284756); lbl.setColor('#ffe296'); });
       bg.on('pointerout', () => { bg.setFillStyle(0x152732); lbl.setColor('#edf2ec'); });
       bg.on('pointerdown', () => { this.audio.sfx('click'); fn(); });
       return { bg, lbl };
     };
-    btn(646, 56, 'TOKO', () => this.shopPanel(), PAL.goldBright);
-    btn(702, 46, 'TAS', () => this.inventory(), PAL.gold);
-    btn(754, 48, 'PETA', () => this.mapPanel(), PAL.blue);
-    btn(808, 48, 'HINT', () => this.hint(), PAL.ok);
+    btn(592, 40, 'BUKU', () => this.bookPanel(), 0xf4cb6a);
+    btn(638, 46, 'BUDAYA', () => this.encyclopediaPanel(), 0x7fe089);
+    btn(688, 42, 'TOKO', () => this.shopPanel(), PAL.goldBright);
+    btn(732, 36, 'TAS', () => this.inventory(), PAL.gold);
+    btn(772, 40, 'PETA', () => this.mapPanel(), PAL.blue);
+    btn(816, 40, 'HINT', () => this.hint(), PAL.ok);
     this.muteHudBtn = btn(856, 30, this.state.settings.muted ? '🔇' : '🔊', () => this.toggleMute(), 0x7a9992);
-    btn(906, 54, 'JEDA', () => this.pause(), PAL.brick);
+    btn(906, 52, 'JEDA', () => this.pause(), PAL.brick);
+
+    // Subtle Merah-Putih-Emas cultural accent stripe under HUD top bar
+    const ribbon = this.add.graphics().setDepth(42);
+    drawBhinnekaRibbon(ribbon, 0, 47, 960, 4);
 
     // Objective pill
-    this.add.rectangle(480, 67, 576, 26, 0x0a1620, 0.86).setStrokeStyle(1, 0x52746e).setDepth(40);
+    this.add.rectangle(480, 67, 560, 26, 0x0a1620, 0.88).setStrokeStyle(1, 0x52746e).setDepth(40);
     this.objective = text(this, '', 480, 67, 10, '#f7f2e4', { origin: 0.5, fontStyle: 'bold' }).setDepth(41);
 
-    this.comboBadge = text(this, '', 880, 82, 13, '#ffe296', {
+    // Pusaka Active Skill indicator pill
+    this.pusakaSkillText = text(this, '', 864, 522, 9, '#ffe296', {
+      origin: 0.5, fontStyle: 'bold', backgroundColor: '#1a2d3a', padding: { left: 8, right: 8, top: 3, bottom: 3 },
+    }).setDepth(42);
+
+    this.comboBadge = text(this, '', 872, 82, 13, '#ffe296', {
       origin: 0.5, fontStyle: 'bold', backgroundColor: '#5e281d', padding: { left: 8, right: 8, top: 4, bottom: 4 },
+    }).setDepth(45).setVisible(false);
+    this.comboBarBg = this.add.rectangle(872, 98, 96, 5, 0x161214).setDepth(45).setVisible(false);
+    this.comboBarFill = this.add.rectangle(824, 98, 96, 5, PAL.goldBright).setOrigin(0, 0.5).setDepth(46).setVisible(false);
+    this.buffText = text(this, '', 108, 67, 9, '#ffe296', {
+      origin: 0.5, fontStyle: 'bold', backgroundColor: '#132834', padding: { left: 8, right: 8, top: 3, bottom: 3 },
     }).setDepth(45).setVisible(false);
 
     const botBar = this.add.graphics().setDepth(40);
@@ -890,7 +1237,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   refreshObjective() {
-    this.objective.setText(this.objectiveSystem.text());
+    if (this.zone === 'wing') {
+      const litCount = this.sacredTorches.filter((t) => t.lit).length;
+      const arenaTxt = this.arenaActive ? `ARENA GELOMBANG ${this.arenaWave}/2` : 'GONG UJIAN SIAP';
+      this.objective.setText(`SAYAP RAHASIA • OBOR ${litCount}/3  •  ${arenaTxt}`);
+    } else {
+      this.objective.setText(this.objectiveSystem.text());
+    }
     this.coinText.setText(`● ${this.state.coins || 0}`);
     this.tokenText.setText(`✦ ${this.state.tokens}`);
     this.scoreText.setText(`${this.state.score || 0} P`);
@@ -899,6 +1252,11 @@ export class GameScene extends Phaser.Scene {
       p.setFillStyle(full ? 0x76e8f6 : 0x1d3440);
       p.setAlpha(full ? 1 : 0.45);
     });
+    if (this.pusakaSkillText) {
+      const hasAny = this.state.inventory.includes('pusaka-jawa') || this.state.inventory.includes('pusaka-bali') || this.state.inventory.includes('pusaka-sumatra');
+      const label = !hasAny ? '[R] PUSAKA: -' : this.pusakaCooldown > 0 ? `[R] ${Math.ceil(this.pusakaCooldown / 1000)}s` : '[R] PUSAKA SIAP!';
+      this.pusakaSkillText.setText(label).setColor(!hasAny ? '#7b918d' : this.pusakaCooldown > 0 ? '#a8c8be' : '#ffe296');
+    }
   }
 
   refreshHealth() {
@@ -908,10 +1266,19 @@ export class GameScene extends Phaser.Scene {
 
   bumpCombo() {
     this.combo += 1;
-    this.comboTimer = 2800;
+    this.comboTimer = 3200;
     if (this.combo > (this.state.bestCombo || 1)) this.state.bestCombo = this.combo;
+    if (this.combo >= 5 && !this.saktiActive) {
+      this.saktiActive = true;
+      this.audio.sfx('sakti');
+      this.cameras.main.shake(180, 0.006);
+      this.showToast('🔥 MODE SAKTI AKTIF! Tebas lebih cepat + Gelombang Emas!', '#ffe296');
+    }
     if (this.combo >= 2) {
-      this.comboBadge.setText(`COMBO x${this.combo}!`).setVisible(true).setScale(1.25);
+      this.comboBadge.setText(this.saktiActive ? `★ SAKTI x${this.combo}!` : `COMBO x${this.combo}!`).setVisible(true).setScale(1.25);
+      this.comboBadge.setBackgroundColor(this.saktiActive ? '#9e441c' : '#5e281d');
+      this.comboBarBg.setVisible(true);
+      this.comboBarFill.setVisible(true);
       this.tweens.add({ targets: this.comboBadge, scale: 1, duration: 180, ease: 'Back.easeOut' });
     }
   }
@@ -950,13 +1317,54 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.comboTimer > 0) {
       this.comboTimer -= delta;
+      if (this.comboBarFill?.visible) {
+        this.comboBarFill.width = Math.max(0, (this.comboTimer / 3200) * 96);
+        this.comboBarFill.setFillStyle(this.saktiActive ? 0xff9238 : PAL.goldBright);
+      }
       if (this.comboTimer <= 0) {
         this.combo = 0;
+        this.saktiActive = false;
         this.comboBadge?.setVisible(false);
+        this.comboBarBg?.setVisible(false);
+        this.comboBarFill?.setVisible(false);
+      }
+    }
+
+    // Power-up buff timers & live aura ring
+    let activeLabels = [];
+    if (this.buffTimers.bara > 0) { this.buffTimers.bara -= delta; activeLabels.push(`🔥 BARA ${Math.ceil(this.buffTimers.bara / 1000)}s`); }
+    if (this.buffTimers.kilat > 0) { this.buffTimers.kilat -= delta; activeLabels.push(`⚡ KILAT ${Math.ceil(this.buffTimers.kilat / 1000)}s`); }
+    if (this.buffTimers.tirta > 0) { this.buffTimers.tirta -= delta; activeLabels.push(`🛡 TIRTA ${Math.ceil(this.buffTimers.tirta / 1000)}s`); }
+    this.playerEntity.baseSpeed = this.buffTimers.kilat > 0 ? 228 : this.saktiActive ? 196 : 165;
+    if (this.buffText) {
+      if (activeLabels.length) this.buffText.setText(activeLabels[0]).setVisible(true);
+      else this.buffText.setVisible(false);
+    }
+    if (this.auraGfx) {
+      this.auraGfx.clear();
+      const pulse = 22 + Math.sin(time * 0.01) * 3;
+      if (this.saktiActive) {
+        this.auraGfx.lineStyle(3, 0xffd26a, 0.72);
+        this.auraGfx.strokeCircle(this.player.x, this.player.y + 4, pulse + 4);
+      }
+      if (this.buffTimers.bara > 0) {
+        this.auraGfx.lineStyle(2.5, 0xff7b42, 0.85);
+        this.auraGfx.strokeCircle(this.player.x, this.player.y + 4, pulse);
+      }
+      if (this.buffTimers.tirta > 0) {
+        this.auraGfx.lineStyle(2.5, 0x7ef098, 0.85);
+        this.auraGfx.strokeCircle(this.player.x, this.player.y + 4, pulse + 8);
       }
     }
 
     this.attackCooldown = Math.max(0, this.attackCooldown - delta);
+    if (this.pusakaCooldown > 0) {
+      this.pusakaCooldown = Math.max(0, this.pusakaCooldown - delta);
+      if (this.pusakaSkillText) {
+        const hasAny = this.state.inventory.includes('pusaka-jawa') || this.state.inventory.includes('pusaka-bali') || this.state.inventory.includes('pusaka-sumatra');
+        if (hasAny) this.pusakaSkillText.setText(this.pusakaCooldown > 0 ? `[R] ${Math.ceil(this.pusakaCooldown / 1000)}s` : '[R] PUSAKA SIAP!').setColor(this.pusakaCooldown > 0 ? '#a8c8be' : '#ffe296');
+      }
+    }
     const touchMoving = this.touchAxis.x !== 0 || this.touchAxis.y !== 0;
     this.playerEntity.update(this.inputSystem, time, delta, this.obstacles, touchMoving ? this.touchAxis : null);
     this.dashBar.width = Math.max(2, this.playerEntity.dashReadyRatio * 60);
@@ -1052,6 +1460,22 @@ export class GameScene extends Phaser.Scene {
             this.refreshHealth();
             this.audio.sfx('heal');
             this.spawnFloatingText(d.x, d.y - 10, '+1 HATI', '#ff9b8e');
+          } else if (d.type === 'bara') {
+            this.buffTimers.bara = 8500;
+            this.audio.sfx('buff');
+            this.spawnFloatingText(d.x, d.y - 14, 'BARA! ATK x2', '#ff8c42', 13);
+            this.showToast('🔥 KERIS BARA AKTIF! Serangan berlipat ganda!', '#ffae5a');
+          } else if (d.type === 'kilat') {
+            this.buffTimers.kilat = 8500;
+            this.playerEntity.dashCooldown = 0;
+            this.audio.sfx('buff');
+            this.spawnFloatingText(d.x, d.y - 14, 'KILAT! CEPAT', '#6ce8f8', 13);
+            this.showToast('⚡ ANGIN KILAT AKTIF! Gerak & Dash secepat kilat!', '#86e2f2');
+          } else if (d.type === 'tirta') {
+            this.buffTimers.tirta = 12000;
+            this.audio.sfx('shield');
+            this.spawnFloatingText(d.x, d.y - 14, 'PERISAI TIRTA', '#7ef098', 13);
+            this.showToast('🛡 PERISAI TIRTA AKTIF! Menahan 1 serangan musuh!', '#9ef5ae');
           } else {
             const val = 5 * Math.max(1, Math.min(3, this.combo));
             this.saveManager.addCoins(val);
@@ -1066,6 +1490,7 @@ export class GameScene extends Phaser.Scene {
       }
       d.g.setPosition(d.x, d.y);
       if (d.type === 'coin') drawCoin(d.g, Math.floor(time / 60) + i);
+      else if (d.type === 'bara' || d.type === 'kilat' || d.type === 'tirta') drawPowerup(d.g, d.type, Math.floor(time / 60) + i);
     }
   }
 
@@ -1116,6 +1541,11 @@ export class GameScene extends Phaser.Scene {
       p.node.x += p.vx * dt; p.node.y += p.vy * dt; p.node.angle += p.spin * dt;
       if (p.node.y > 498 || p.node.x > 920) { p.node.x = 40 + Math.random() * 820; p.node.y = 94; }
     }
+    for (const b of this.banners) {
+      const sway = Math.sin(time * 0.0028 + b.phase) * 5;
+      b.g.clear();
+      drawUmbulUmbul(b.g, b.x, b.y, b.scale, b.color, b.secondary, sway);
+    }
   }
 
   checkNear(time = 0) {
@@ -1123,7 +1553,7 @@ export class GameScene extends Phaser.Scene {
     if (this.near) {
       this.action.setText(`[ E / SPACE ]  •  ${this.near.label}`).setColor('#ffe296');
     } else {
-      this.action.setText('WASD Gerak · Shift Dash · K/Klik Keris · Q Jurus · B Toko · E Aksi · M Peta').setColor('#9ab3aa');
+      this.action.setText('WASD Gerak · Shift Dash · K Keris · R Pusaka · G Buku · N Budaya · B Toko').setColor('#9ab3aa');
     }
   }
 
@@ -1134,7 +1564,7 @@ export class GameScene extends Phaser.Scene {
     this.slashResetTimer = 760;
     const isFinisher = this.slashStep === 3;
 
-    this.attackCooldown = isFinisher ? 380 : 250;
+    this.attackCooldown = (isFinisher ? 360 : 230) * (this.saktiActive ? 0.72 : 1);
     this.playerEntity.setAction('attack', 220);
     this.audio.sfx(isFinisher ? 'finisher' : 'attack', this.combo);
 
@@ -1142,7 +1572,8 @@ export class GameScene extends Phaser.Scene {
     const facingAngle = { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[facing];
     const arcRadius = isFinisher ? 60 : 46;
     const arc = this.add.graphics().setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
-    arc.lineStyle(isFinisher ? 11 : 7, isFinisher ? 0xffae4a : PAL.goldBright, 0.95);
+    const arcCol = this.buffTimers.bara > 0 ? 0xff7b42 : isFinisher ? 0xffae4a : PAL.goldBright;
+    arc.lineStyle(isFinisher ? 11 : 7, arcCol, 0.95);
     arc.beginPath();
     arc.arc(this.player.x, this.player.y, arcRadius, facingAngle - (isFinisher ? 1.45 : 0.95), facingAngle + (isFinisher ? 1.45 : 0.95));
     arc.strokePath();
@@ -1150,13 +1581,28 @@ export class GameScene extends Phaser.Scene {
     arc.strokePath();
     this.tweens.add({ targets: arc, alpha: 0, duration: isFinisher ? 260 : 180, onComplete: () => arc.destroy() });
 
-    const dmg = (this.state.attackPower || 1) + (isFinisher ? 1 : 0);
-    if (isFinisher) {
-      this.spawnPlayerWave(facingAngle, this.state.attackPower || 1, 0.9);
-      this.spawnFloatingText(this.player.x, this.player.y - 36, 'PAMUNGKAS!', '#ffde6a', 11);
+    const baseDmg = (this.state.attackPower || 1) * (this.buffTimers.bara > 0 ? 2 : 1);
+    const dmg = baseDmg + (isFinisher ? 1 : 0);
+    if (isFinisher || this.saktiActive) {
+      this.spawnPlayerWave(facingAngle, baseDmg, isFinisher ? 1.0 : 0.78);
+      if (isFinisher) this.spawnFloatingText(this.player.x, this.player.y - 36, 'PAMUNGKAS!', '#ffde6a', 11);
     }
 
     let hitSomething = false;
+    this.sacredTorches.forEach((st, idx) => {
+      if (st.lit) return;
+      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, st.x, st.y) < 88) {
+        hitSomething = true;
+        this.lightSacredTorch(idx);
+      }
+    });
+    this.bonusChests.forEach((chest) => {
+      if (chest.opened || chest.locked) return;
+      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, chest.x, chest.y) < 88) {
+        hitSomething = true;
+        this.openBonusChest(chest);
+      }
+    });
     this.jars.forEach((jar) => {
       if (jar.broken) return;
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, jar.x, jar.y);
@@ -1189,9 +1635,20 @@ export class GameScene extends Phaser.Scene {
 
   damagePlayer(amount = 1, source = null) {
     if (this.uiLocked || this.playerEntity.isInvulnerable(this.time.now)) return;
+    if (this.buffTimers.tirta > 0) {
+      this.buffTimers.tirta = 0;
+      this.playerEntity.invulnUntil = this.time.now + 900;
+      this.audio.sfx('shield');
+      this.spawnFloatingText(this.player.x, this.player.y - 28, 'PERISAI MENAHAN!', '#7ef098', 12);
+      this.cameras.main.shake(90, 0.003);
+      return;
+    }
     this.health = Math.max(0, this.health - amount);
     this.combo = 0;
+    this.saktiActive = false;
     this.comboBadge?.setVisible(false);
+    this.comboBarBg?.setVisible(false);
+    this.comboBarFill?.setVisible(false);
     this.refreshHealth();
     this.audio.sfx('wrong');
     this.cameras.main.shake(180, 0.0075);
@@ -1224,6 +1681,7 @@ export class GameScene extends Phaser.Scene {
       this.state.bossDefeated ||= {};
       this.state.bossDefeated[this.level] = true;
       this.saveManager.addScore(600);
+      this.audio.startTheme(this.data.theme);
       this.audio.sfx('relic');
       this.cameras.main.shake(300, 0.01);
       this.showToast(`★ ${enemy.name} DIKALAHKAN! (+600 POIN)`, '#ffe296');
@@ -1237,6 +1695,29 @@ export class GameScene extends Phaser.Scene {
       this.spawnDrop(enemy.x, enemy.y, 'coin');
       if (this.health < this.maxHealth && Math.random() < 0.5) this.spawnDrop(enemy.x + 8, enemy.y, 'heart');
       else this.spawnDrop(enemy.x - 8, enemy.y, 'coin');
+
+      // Check Optional Wave Arena progression!
+      if (this.arenaActive && this.enemies.length === 0) {
+        if (this.arenaWave === 1) {
+          this.arenaWave = 2;
+          this.showToast('⚔ GELOMBANG 2/2 DIMULAI!', '#ffae5a');
+          this.time.delayedCall(900, () => {
+            if (this.arenaActive) this.spawnArenaWave(2);
+          });
+        } else {
+          this.arenaActive = false;
+          this.arenaWave = 0;
+          this.state.arenaCleared ||= {};
+          this.state.arenaCleared[this.level] = true;
+          this.saveManager.addScore(400);
+          this.audio.startTheme(this.data.theme);
+          this.audio.sfx('powerup');
+          this.showToast('★ UJIAN KESAKTIAN SELESAI! (+400 POIN + HARTA)', '#b4f0b8');
+          for (let i = 0; i < 7; i += 1) this.spawnDrop(480 + Phaser.Math.Between(-50, 50), 280 + Phaser.Math.Between(-25, 25), 'coin');
+          this.spawnDrop(480, 280, 'bara');
+          this.spawnDrop(504, 280, 'heart');
+        }
+      }
     }
 
     this.refreshObjective();
@@ -1250,6 +1731,9 @@ export class GameScene extends Phaser.Scene {
 
   handleEscapeKey() {
     if (this.activeDialogClose) { this.activeDialogClose(); return; }
+    if (this.bookOverlay?.isOpen) { this.bookOverlay.destroy(); this.uiLocked = false; return; }
+    if (this.quizOverlay?.isOpen) { this.quizOverlay.destroy(); this.uiLocked = false; return; }
+    if (this.encyclopediaOverlay?.isOpen) { this.encyclopediaOverlay.destroy(); this.uiLocked = false; return; }
     if (this.shopOverlay.isOpen) { this.shopOverlay.destroy(); this.uiLocked = false; return; }
     if (this.inventoryPanel.isOpen) { this.inventoryPanel.destroy(); this.uiLocked = false; return; }
     if (this.mapOverlay.isOpen) { this.mapOverlay.destroy(); this.uiLocked = false; return; }
@@ -1262,6 +1746,11 @@ export class GameScene extends Phaser.Scene {
     this.playerEntity.setAction('interact', 240);
     this.audio.sfx('click');
 
+    if (o.kind === 'portal') return this.switchZone(o.id === 'portal-wing' ? 'wing' : 'main');
+    if (o.kind === 'arenaGong') return this.startArenaChallenge();
+    if (o.kind === 'sacredTorch') return this.lightSacredTorch(o.extra.index);
+    if (o.kind === 'book') return this.bookPanel();
+    if (o.kind === 'quizNpc') return this.quizPanel();
     if (o.kind === 'npc') {
       this.audio.sfx('npc');
       return this.dialog(o.label, o.extra.dialog, null, o.extra.portrait || 'npc-jawa');
@@ -1343,6 +1832,15 @@ export class GameScene extends Phaser.Scene {
       this.dialog('PETA TERTUTUP', 'Buka kotak peninggalan Kakek terlebih dahulu.', null, 'arka');
       return;
     }
+    if (!this.state.examsPassed?.training) {
+      this.dialog(
+        'UJIAN BUDAYA PROLOG',
+        'Sebelum berangkat ke Candi Jawa, buktikan pengetahuanmu!\nJawab minimal 2 dari 3 soal dari Buku Bacaan [G] untuk membuka gerbang perjalanan.',
+        () => this.startMissionExam(() => this.levelComplete()),
+        'kakek',
+      );
+      return;
+    }
     this.dialog('PETA PERJALANAN DITEMUKAN', 'Jejak pertama mengarah ke kompleks candi batu di Jawa.\nPetualangan Arka melintasi Nusantara dimulai!', () => this.levelComplete(), 'kakek');
   }
 
@@ -1357,7 +1855,7 @@ export class GameScene extends Phaser.Scene {
       this.dialog('PENJAGA MASIH BERDIRI', `Kalahkan ${this.activeBoss.name} terlebih dahulu untuk membuka mekanisme!`, null, 'arka');
       return;
     }
-    if (['bali', 'sumatra', 'final'].includes(this.level) && !this.state.bossDefeated?.[this.level]) {
+    if (['jawa', 'bali', 'sumatra', 'final'].includes(this.level) && !this.state.bossDefeated?.[this.level]) {
       if (this.spawnBossIfNeeded()) return;
     }
     if (this.level !== 'final' && this.state.solved[this.level]) {
@@ -1391,6 +1889,20 @@ export class GameScene extends Phaser.Scene {
       this.showToast('RUANG PUSAKA TERBUKA!', '#b4f0b8');
       this.dialog('RUANG PUSAT SELARAS', 'Ketiga artefak terpasang! Ambil Pusaka III di Ruang Pusaka utara.', null, 'npc-sumatra');
     } else if (this.level === 'final') {
+      if (!this.state.examsPassed?.final) {
+        this.dialog(
+          'UJIAN BESAR NUSANTARA',
+          'Satu langkah terakhir sebelum membuka Pesan Kakek!\nJawab minimal 2 dari 3 soal dari Pustaka Nusantara [G].',
+          () => this.startMissionExam(() => {
+            this.state.level = 'ending';
+            saveState(this.state);
+            this.cameras.main.fadeOut(500, 7, 13, 20);
+            this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('EndingScene'));
+          }),
+          'kakek',
+        );
+        return;
+      }
       this.state.level = 'ending';
       saveState(this.state);
       this.cameras.main.fadeOut(500, 7, 13, 20);
@@ -1402,6 +1914,15 @@ export class GameScene extends Phaser.Scene {
   collectRelic() {
     if (!this.state.solved[this.level]) {
       this.dialog('TERKUNCI', 'Selesaikan puzzle utama terlebih dahulu.', null, 'arka');
+      return;
+    }
+    if (!this.state.examsPassed?.[this.level]) {
+      this.dialog(
+        'SEGEL UJIAN BUDAYA',
+        `Pusaka ${this.level.toUpperCase()} dijaga oleh kearifan leluhur!\nJawab minimal 2 dari 3 soal berdasarkan Buku Bacaan [G] untuk membuka segel.`,
+        () => this.startMissionExam(() => this.collectRelic()),
+        'arka',
+      );
       return;
     }
     const relic = `pusaka-${this.level}`;
@@ -1445,6 +1966,55 @@ export class GameScene extends Phaser.Scene {
       this.audio.sfx('door');
       this.cameras.main.fadeOut(400, 7, 13, 20);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(next === 'ending' ? 'EndingScene' : 'GameScene'));
+    });
+  }
+
+  bookPanel() {
+    if (this.activeDialogClose) return;
+    if (this.uiLocked && !this.bookOverlay.isOpen) return;
+    if (this.bookOverlay.isOpen) { this.bookOverlay.destroy(); this.uiLocked = false; return; }
+    this.uiLocked = true;
+    this.bookOverlay.show(this.level, this.state, this.saveManager, () => {
+      this.bookOverlay.destroy(); this.uiLocked = false;
+      this.refreshObjective();
+    });
+  }
+
+  startMissionExam(onPass) {
+    this.uiLocked = true;
+    this.quizOverlay.showExam(
+      this.level,
+      this.state,
+      this.saveManager,
+      () => {
+        this.uiLocked = false;
+        this.refreshObjective();
+        onPass?.();
+      },
+      () => {
+        this.uiLocked = false;
+      },
+    );
+  }
+
+  quizPanel() {
+    if (this.activeDialogClose) return;
+    if (this.uiLocked && !this.quizOverlay.isOpen) return;
+    if (this.quizOverlay.isOpen) { this.quizOverlay.destroy(); this.uiLocked = false; return; }
+    this.uiLocked = true;
+    this.audio.sfx('npc');
+    this.quizOverlay.show(this.state, this.saveManager, () => this.refreshObjective(), () => {
+      this.quizOverlay.destroy(); this.uiLocked = false;
+    });
+  }
+
+  encyclopediaPanel() {
+    if (this.activeDialogClose) return;
+    if (this.uiLocked && !this.encyclopediaOverlay.isOpen) return;
+    if (this.encyclopediaOverlay.isOpen) { this.encyclopediaOverlay.destroy(); this.uiLocked = false; return; }
+    this.uiLocked = true;
+    this.encyclopediaOverlay.show(this.state, () => {
+      this.encyclopediaOverlay.destroy(); this.uiLocked = false;
     });
   }
 

@@ -270,6 +270,52 @@ function bakeBatikOverlay(scene) {
   register(scene, 'pattern-batik', c);
 }
 
+/** Javanese Parang diagonal wave batik motif */
+function bakeParangOverlay(scene) {
+  const [c, ctx] = makeCanvas(64, 64);
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.strokeStyle = 'rgba(244,203,106,0.14)';
+  ctx.lineWidth = 2.2;
+  for (let i = -1; i <= 2; i += 1) {
+    const off = i * 32;
+    ctx.beginPath();
+    ctx.moveTo(off, 64);
+    ctx.quadraticCurveTo(off + 16, 32, off + 32, 0);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,226,150,0.12)';
+    ctx.beginPath();
+    ctx.arc(off + 16, 32, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  register(scene, 'pattern-parang', c);
+}
+
+/** Sumatran Songket golden diamond weave motif */
+function bakeSongketOverlay(scene) {
+  const [c, ctx] = makeCanvas(48, 48);
+  ctx.clearRect(0, 0, 48, 48);
+  ctx.strokeStyle = 'rgba(255,214,112,0.16)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(24, 2);
+  ctx.lineTo(46, 24);
+  ctx.lineTo(24, 46);
+  ctx.lineTo(2, 24);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(232,135,90,0.14)';
+  ctx.beginPath();
+  ctx.moveTo(24, 12);
+  ctx.lineTo(36, 24);
+  ctx.lineTo(24, 36);
+  ctx.lineTo(12, 24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,226,150,0.22)';
+  ctx.fillRect(22, 22, 4, 4);
+  register(scene, 'pattern-songket', c);
+}
+
 function bakeParticles(scene) {
   // Golden petal
   const [p1, ctx1] = makeCanvas(16, 16);
@@ -290,10 +336,19 @@ function bakeParticles(scene) {
   ctx2.ellipse(8, 8, 6, 2.8, 0.3, 0, Math.PI * 2);
   ctx2.fill();
   register(scene, 'particle-leaf', p2);
+
+  // Golden sparkle confetti
+  const [p3, ctx3] = makeCanvas(12, 12);
+  ctx3.fillStyle = '#ffe296';
+  ctx3.fillRect(3, 3, 6, 6);
+  ctx3.fillStyle = '#ffffff';
+  ctx3.fillRect(4, 4, 2, 2);
+  register(scene, 'particle-gold', p3);
 }
 
 export function bakeTextures(scene) {
   bakeGlow(scene, 'glow-gold', 255, 198, 92, 160);
+  bakeGlow(scene, 'glow-amber', 248, 134, 62, 160);
   bakeGlow(scene, 'glow-cyan', 102, 214, 224, 160);
   bakeGlow(scene, 'glow-jade', 110, 224, 146, 160);
   bakeGlow(scene, 'glow-red', 240, 102, 72, 140);
@@ -305,5 +360,7 @@ export function bakeTextures(scene) {
   bakeBrickSumatraTile(scene);
   bakeCosmicTile(scene);
   bakeBatikOverlay(scene);
+  bakeParangOverlay(scene);
+  bakeSongketOverlay(scene);
   bakeParticles(scene);
 }

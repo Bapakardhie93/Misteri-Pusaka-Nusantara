@@ -3,14 +3,19 @@ import { resetState, saveState } from '../data/gameState.js';
 import {
   PAL,
   drawBatikDivider,
+  drawBhinnekaRibbon,
   drawCompass,
+  drawGarudaCrest,
   drawGunungan,
+  drawKambojaTree,
   drawPalm,
   drawPlayer,
+  drawRumahGadangRoof,
   drawSplitGate,
   drawStar,
   drawSuryaMandala,
   drawTemple,
+  drawUmbulUmbul,
   ornamentFrame,
   panel,
   pixelBorder,
@@ -27,6 +32,7 @@ export class MenuScene extends Phaser.Scene {
     this.petals = [];
     this.clouds = [];
     this.fireflies = [];
+    this.banners = [];
     this.arkaGfx = null;
     this.mandala = null;
   }
@@ -39,6 +45,7 @@ export class MenuScene extends Phaser.Scene {
     this.petals = [];
     this.clouds = [];
     this.fireflies = [];
+    this.banners = [];
     this.audio.startTheme('menu');
 
     this.drawBackdrop();
@@ -106,6 +113,12 @@ export class MenuScene extends Phaser.Scene {
     if (this.arkaGfx) {
       drawPlayer(this.arkaGfx, false, false, 'right', Math.floor(time / 180) % 4, 'idle', false, false);
     }
+
+    this.banners.forEach((b) => {
+      const sway = Math.sin(time * 0.0026 + b.phase) * 5;
+      b.g.clear();
+      drawUmbulUmbul(b.g, b.x, b.y, b.scale, b.color, b.secondary, sway);
+    });
   }
 
   drawBackdrop() {
@@ -170,10 +183,21 @@ export class MenuScene extends Phaser.Scene {
     sky.lineTo(960, 354); sky.lineTo(960, 420); sky.lineTo(0, 420);
     sky.closePath(); sky.fillPath();
 
-    // Grand Candi Temple & Balinese Split Gate silhouette
+    // Grand Candi Temple, Balinese Split Gate & Minangkabau Rumah Gadang silhouette!
     drawTemple(sky, 740, 298, 1.45, 0x243a42, PAL.goldBright);
     drawSplitGate(sky, 594, 346, 0.85, 0x243a42, 0x9c4c38);
+    drawRumahGadangRoof(sky, 882, 354, 0.62, 0x4b241c, PAL.goldBright);
     this.add.image(740, 356, 'glow-gold').setScale(1.8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32);
+
+    // Swaying ceremonial Merah-Putih & Gold Umbul-umbul banners!
+    [[530, 368, 0.8, 0xc83a32, PAL.white], [656, 368, 0.8, PAL.goldBright, PAL.brick], [824, 368, 0.72, 0xc83a32, PAL.white]].forEach(([bx, by, sc, c1, c2]) => {
+      const bg = this.add.graphics();
+      this.banners.push({ g: bg, x: bx, y: by, scale: sc, color: c1, secondary: c2, phase: bx * 0.04 });
+      drawUmbulUmbul(bg, bx, by, sc, c1, c2, 0);
+    });
+
+    // Blooming Kamboja accent on the foreground terrace
+    drawKambojaTree(sky, 678, 396, 0.85);
 
     // Reflective dark water pool with golden moon ripples
     this.add.tileSprite(480, 470, 960, 140, 'tile-water-bali').setAlpha(0.6);
@@ -217,12 +241,13 @@ export class MenuScene extends Phaser.Scene {
     }
 
     // Glassmorphic Royal Title Card on the left
-    panel(this, 36, 30, 456, 480, 0x09141d, 0.88, PAL.gold, 12);
-    this.add.tileSprite(264, 270, 444, 468, 'pattern-batik').setAlpha(0.45);
+    panel(this, 36, 30, 456, 480, 0x09141d, 0.9, PAL.goldBright, 12);
+    this.add.tileSprite(264, 270, 444, 468, 'pattern-parang').setAlpha(0.38);
     const frame = this.add.graphics();
     ornamentFrame(frame, 48, 42, 432, 456, PAL.goldBright);
-    drawGunungan(frame, 428, 102, 0.78, PAL.gold, 0.85);
-    drawBatikDivider(frame, 72, 448, 162, PAL.goldBright);
+    drawBhinnekaRibbon(frame, 74, 48, 380, 6);
+    drawGarudaCrest(frame, 424, 96, 0.62, PAL.goldBright, 0.92);
+    drawBatikDivider(frame, 72, 456, 162, PAL.goldBright);
 
     // Compact live journey badge on bottom-right
     panel(this, 694, 436, 232, 72, 0x09141d, 0.88, 0x62807a, 10);
@@ -271,14 +296,14 @@ export class MenuScene extends Phaser.Scene {
   }
 
   drawMenu() {
-    text(this, 'MISTERI', 74, 62, 40, '#f7f2e4', { fontStyle: 'bold' });
-    text(this, 'PUSAKA NUSANTARA', 74, 106, 22, '#ffe296', { fontStyle: 'bold' });
-    text(this, 'JAWA  •  BALI  •  SUMATERA  •  AKSI & TEKA-TEKI', 76, 136, 9, '#b5cdc4');
+    text(this, 'MISTERI', 74, 64, 40, '#f7f2e4', { fontStyle: 'bold' });
+    text(this, 'PUSAKA NUSANTARA', 74, 108, 22, '#ffe296', { fontStyle: 'bold' });
+    text(this, 'JAWA • BALI • SUMATERA • KALIMANTAN • SULAWESI • PAPUA', 76, 138, 7.5, '#c7dcd4', { fontStyle: 'bold' });
 
     text(
       this,
-      'Jelajahi candi kuno, taman tirta koi, hingga\nreruntuhan bata merah. Kumpulkan pusaka,\npecahkan kendi harta & kuasai teka-teki!',
-      76, 178, 11, '#dde6de', { lineSpacing: 5 },
+      'Jelajahi candi batu, taman tirta koi & rumah gadang.\nPecahkan kendi & peti harta, aktifkan MODE SAKTI,\ndan satukan warisan Bhinneka Tunggal Ika!',
+      76, 174, 11, '#e6ede6', { lineSpacing: 5 },
     );
 
     this.menuButton('MULAI PERJALANAN', 'Mulai baru dari Rumah Joglo Arka', 274, () => this.newGame(), PAL.goldBright, false, 'BARU');

@@ -224,6 +224,34 @@ export class AudioManager {
       case 'powerup':
         [392, 523, 659, 784, 1046].forEach((n, i) => this.pluck(n, 0.45, 0.09, this.sfxGain, i * 0.055));
         break;
+      case 'buff':
+        [523, 659, 988].forEach((n, i) => this.pluck(n, 0.4, 0.09, this.sfxGain, i * 0.045));
+        break;
+      case 'sakti':
+        this.gong(148, 1.5, 0.14);
+        [587, 784, 1046, 1318].forEach((n, i) => this.pluck(n, 0.55, 0.085, this.sfxGain, 0.05 + i * 0.05));
+        break;
+      case 'shield':
+        this.tone(420, 0.2, 'sine', 0.09, this.sfxGain, 840);
+        this.pluck(1046, 0.3, 0.06, this.sfxGain, 0.04);
+        break;
+      case 'chest':
+        this.gong(164, 1.0, 0.1);
+        [523, 659, 784, 1046].forEach((n, i) => this.pluck(n, 0.5, 0.085, this.sfxGain, 0.06 + i * 0.05));
+        break;
+      case 'quake':
+        this.gong(76, 1.4, 0.16);
+        this.tone(140, 0.35, 'sawtooth', 0.12, this.sfxGain, 42);
+        this.tone(240, 0.22, 'triangle', 0.09, this.sfxGain, 68, 0.04);
+        break;
+      case 'torch':
+        this.tone(420, 0.14, 'triangle', 0.075, this.sfxGain, 760);
+        this.pluck(880, 0.32, 0.065, this.sfxGain, 0.03);
+        break;
+      case 'portal':
+        this.gong(136, 1.0, 0.09);
+        [392, 523, 659, 988].forEach((n, i) => this.pluck(n, 0.45, 0.065, this.sfxGain, i * 0.05));
+        break;
       case 'boss':
         this.gong(82, 2.5, 0.18);
         this.tone(110, 1.2, 'sawtooth', 0.07, this.sfxGain, 64, 0.05);
@@ -249,6 +277,7 @@ export class AudioManager {
       bali:     { notes: [330, 392, 440, 523, 587, 523, 440, 392], bass: 165, tempo: 520, cutoff: 440, drum: true },
       sumatra:  { notes: [247, 294, 330, 370, 330, 294, 220, 247], bass: 123, tempo: 640, cutoff: 310, drum: true },
       final:    { notes: [196, 233, 294, 349, 392, 349, 294, 233], bass: 98,  tempo: 780, cutoff: 250, drum: true },
+      boss:     { notes: [220, 262, 233, 330, 220, 294, 349, 330], bass: 110, tempo: 320, cutoff: 420, drum: true },
       ending:   { notes: [262, 330, 392, 523, 587, 523, 392, 440], bass: 131, tempo: 680, cutoff: 400, drum: false },
     };
 

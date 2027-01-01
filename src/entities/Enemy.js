@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { drawBoss, drawGuardian, drawSnake } from '../utils/draw.js';
+import { drawBoss, drawGuardian, drawSnake, drawSpirit } from '../utils/draw.js';
 
 export class Enemy {
   constructor(scene, { x, y, type = 'snake', name = 'Penjaga', patrolRange = 54, bossKind = 'bali', maxHealth = null }) {
@@ -12,15 +12,16 @@ export class Enemy {
     this.homeY = y;
     this.patrolRange = patrolRange;
     this.patrolDir = Math.random() > 0.5 ? 1 : -1;
+    this.orbitPhase = Math.random() * Math.PI * 2;
     this.container = scene.add.container(x, y).setDepth(9);
     this.graphics = scene.add.graphics();
     this.hpBar = scene.add.graphics();
     this.container.add([this.graphics, this.hpBar]);
 
-    this.maxHealth = maxHealth || (this.isBoss ? (bossKind === 'final' ? 18 : 12) : type === 'guardian' ? 4 : 2);
+    this.maxHealth = maxHealth || (this.isBoss ? (bossKind === 'final' ? 18 : bossKind === 'jawa' ? 10 : 12) : type === 'guardian' ? 4 : type === 'spirit' ? 3 : 2);
     this.health = this.maxHealth;
-    this.speed = this.isBoss ? 58 : type === 'guardian' ? 46 : 56;
-    this.radius = this.isBoss ? 34 : type === 'guardian' ? 22 : 18;
+    this.speed = this.isBoss ? 58 : type === 'guardian' ? 46 : type === 'spirit' ? 74 : 56;
+    this.radius = this.isBoss ? 34 : type === 'guardian' ? 22 : type === 'spirit' ? 16 : 18;
     this.hitCooldown = 0;
     this.hurtUntil = 0;
     this.attackTimer = this.isBoss ? 1400 : 1800 + Math.random() * 800;
@@ -123,6 +124,20 @@ export class Enemy {
           this.scene.spawnEnemyOrb(this.x, this.y, distance, 145, 0x76e885);
           this.attackTimer = 2400 + Math.random() * 800;
         }
+      } else if (this.type === 'spirit') {
+        // Swift orbiting fire-spirit (Kala Api)
+        this.telegraph = distPx < 250 && this.attackTimer < 420;
+        this.orbitPhase += dt * 1.4;
+        const targetDist = 135;
+        const moveX = (Math.cos(distance) * (distPx > targetDist ? 0.85 : -0.35) + Math.cos(distance + Math.PI / 2) * 0.72) * this.speed * dt;
+        const moveY = (Math.sin(distance) * (distPx > targetDist ? 0.85 : -0.35) + Math.sin(distance + Math.PI / 2) * 0.72) * this.speed * dt;
+        if (distPx < 290) this.tryMove(moveX, moveY, []);
+        else this.tryMove(Math.cos(this.orbitPhase) * 32 * dt, Math.sin(this.orbitPhase) * 24 * dt, []);
+        if (distPx < 290 && this.attackTimer <= 0) {
+          this.scene.spawnEnemyOrb(this.x, this.y, distance - 0.14, 162, 0xff7b42);
+          this.scene.spawnEnemyOrb(this.x, this.y, distance + 0.14, 162, 0xffe26a);
+          this.attackTimer = 2600 + Math.random() * 800;
+        }
       } else {
         // Guardian charger
         this.telegraph = distPx < 160 && this.attackTimer < 420;
@@ -166,6 +181,7 @@ export class Enemy {
     const frame = Math.floor(time / 120);
     if (this.isBoss) drawBoss(this.graphics, this.bossKind, hurt, frame, this.telegraph, this.enraged);
     else if (this.type === 'guardian') drawGuardian(this.graphics, 1, hurt, frame, this.telegraph);
+    else if (this.type === 'spirit') drawSpirit(this.graphics, 1, hurt, frame, this.telegraph);
     else drawSnake(this.graphics, 1, hurt, frame, this.telegraph);
   }
 

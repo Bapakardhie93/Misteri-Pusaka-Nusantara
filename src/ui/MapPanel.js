@@ -1,5 +1,5 @@
 import { getLevelOrder } from '../data/levels.js';
-import { PAL, drawCompass, ornamentFrame, panel, text } from '../utils/draw.js';
+import { PAL, drawBhinnekaRibbon, drawCompass, ornamentFrame, panel, text } from '../utils/draw.js';
 
 export class MapPanel {
   constructor(scene) {
@@ -66,11 +66,33 @@ export class MapPanel {
     map.closePath(); map.fillPath();
     map.lineStyle(2, 0x9ec488, 0.55); map.strokePath();
 
-    // Small northern islands accent (Kalimantan coast hint)
-    map.fillStyle(0x284e43, 0.72);
+    // Small northern islands accent (Kalimantan, Sulawesi & Papua!)
+    map.fillStyle(0x284e43, 0.82);
     map.beginPath();
-    map.moveTo(316, 146); map.lineTo(464, 142); map.lineTo(484, 198); map.lineTo(418, 224); map.lineTo(334, 206);
+    map.moveTo(316, 148); map.lineTo(410, 144); map.lineTo(424, 198); map.lineTo(372, 224); map.lineTo(318, 206);
     map.closePath(); map.fillPath();
+    map.lineStyle(1.5, 0x9ec488, 0.45); map.strokePath();
+    add(text(this.scene, 'KALIMANTAN', 368, 184, 7, '#a8c8b6', { origin: 0.5, fontStyle: 'bold' }).setDepth(63));
+
+    // Stylized Sulawesi (distinctive K-shape)
+    map.fillStyle(0x2f5a4f, 0.82);
+    map.beginPath();
+    map.moveTo(458, 168); map.lineTo(488, 166); map.lineTo(476, 196); map.lineTo(506, 206);
+    map.lineTo(474, 222); map.lineTo(468, 258); map.lineTo(452, 254); map.lineTo(456, 204);
+    map.closePath(); map.fillPath();
+    map.lineStyle(1.5, 0x9ec488, 0.45); map.strokePath();
+    add(text(this.scene, 'SULAWESI', 474, 236, 7, '#a8c8b6', { origin: 0.5, fontStyle: 'bold' }).setDepth(63));
+
+    // Stylized Papua (eastern bird-head silhouette)
+    map.fillStyle(0x3a6a58, 0.82);
+    map.beginPath();
+    map.moveTo(526, 236); map.lineTo(562, 226); map.lineTo(604, 248); map.lineTo(608, 274);
+    map.lineTo(564, 278); map.lineTo(540, 260);
+    map.closePath(); map.fillPath();
+    map.lineStyle(1.5, 0x9ec488, 0.45); map.strokePath();
+    add(text(this.scene, 'PAPUA', 572, 258, 7, '#a8c8b6', { origin: 0.5, fontStyle: 'bold' }).setDepth(63));
+
+    drawBhinnekaRibbon(frame, 340, 56, 280, 5);
 
     // Chapter Nodes (chronological progression)
     const order = getLevelOrder();
@@ -131,8 +153,8 @@ export class MapPanel {
     add(text(this.scene, routeRows, 658, 178, 10, '#e3e8df', { lineSpacing: 8 }).setDepth(63));
 
     const pusakaCount = state.inventory.filter((item) => item.startsWith('pusaka')).length;
-    add(text(this.scene, `WILAYAH AKTIF\n${definition.title}\n\nPUSAKA: ${pusakaCount}/3\nKOLEKSI: ${state.collectibles.length}/5\nKOIN: ${state.coins || 0}  •  SKOR: ${state.score || 0}\nTOKEN HINT: ✦ ${state.tokens}`, 658, 286, 9, '#b5cfc6', {
-      lineSpacing: 6,
+    add(text(this.scene, `WILAYAH AKTIF\n${definition.title}\n\n${definition.wawasan || ''}\n\nPUSAKA: ${pusakaCount}/3\nKOLEKSI: ${state.collectibles.length}/5\nKOIN: ${state.coins || 0} • SKOR: ${state.score || 0}\nTOKEN HINT: ✦ ${state.tokens}`, 658, 272, 8.5, '#b5cfc6', {
+      lineSpacing: 5,
       wordWrap: { width: 192 },
     }).setDepth(63));
 

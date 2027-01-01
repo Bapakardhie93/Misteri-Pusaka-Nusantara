@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { getPuzzleDefinition } from '../data/puzzleDefinitions.js';
-import { PAL, drawBatikDivider, drawGunungan, drawSymbolIcon, ornamentFrame, panel, text } from '../utils/draw.js';
+import { NUSANTARA_TRIVIA } from '../data/levels.js';
+import { PAL, drawBatikDivider, drawBhinnekaRibbon, drawGunungan, drawSymbolIcon, ornamentFrame, panel, text } from '../utils/draw.js';
 
 /** Ruang puzzle interaktif visual dengan atmosfer candi batik & efek emas. */
 export class PuzzleScene extends Phaser.Scene {
@@ -48,6 +49,7 @@ export class PuzzleScene extends Phaser.Scene {
 
     const ornament = this.keep(this.add.graphics().setDepth(3));
     ornamentFrame(ornament, 78, 42, 804, 456, PAL.goldBright);
+    drawBhinnekaRibbon(ornament, 310, 44, 340, 5);
     drawBatikDivider(ornament, 118, 842, 116, PAL.gold);
     drawBatikDivider(ornament, 118, 842, 424, PAL.gold);
     drawGunungan(ornament, 122, 74, 0.48, PAL.gold, 0.85);
@@ -167,7 +169,8 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.won) return;
     this.won = true;
     this.audio.sfx('correct');
-    this.setStatus('✦ TEPAT! Mekanisme kuno terbuka…', '#b4f0b8');
+    const trivia = NUSANTARA_TRIVIA[Math.floor(Math.random() * NUSANTARA_TRIVIA.length)];
+    this.setStatus(`✦ TEPAT! ${trivia}`, '#b4f0b8');
 
     const burst = this.add.image(480, 260, 'glow-gold').setScale(0.8).setBlendMode(Phaser.BlendModes.ADD).setDepth(28);
     this.tweens.add({ targets: burst, scale: 3.4, alpha: 0, duration: 720, ease: 'Cubic.easeOut', onComplete: () => burst.destroy() });

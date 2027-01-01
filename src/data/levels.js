@@ -4,8 +4,10 @@ export const LEVEL_DEFINITIONS = {
     chapter: 'PROLOG 00',
     num: '00',
     title: 'PENINGGALAN KAKEK',
-    tagline: 'Rumah Joglo • Awal dari Segala Jejak',
+    tagline: 'Rumah Joglo Jawa • Awal dari Segala Jejak',
     region: 'RUMAH ARKA',
+    cultureTag: 'BATIK PARANG & GONG',
+    wawasan: 'Rumah Joglo memiliki tiang Soko Guru yang melambangkan keseimbangan hidup.',
     theme: 'training',
     surface: 'wood',
     floorTex: 'tile-wood',
@@ -30,8 +32,10 @@ export const LEVEL_DEFINITIONS = {
     chapter: 'BAB 01',
     num: '01',
     title: 'JEJAK BATU JAWA',
-    tagline: 'Candi Andesit • Gema Relief Kuno',
+    tagline: 'Candi Andesit • Gema Relief & Wayang',
     region: 'CANDI BATU',
+    cultureTag: 'CANDI & UMBUL-UMBUL',
+    wawasan: 'Candi batu andesit di Jawa disusun tanpa semen, saling mengunci seperti puzzle kuno!',
     theme: 'jawa',
     surface: 'stone',
     floorTex: 'tile-stone-jawa',
@@ -42,7 +46,7 @@ export const LEVEL_DEFINITIONS = {
     relicObjective: 'Masuk Ruang Pusaka di utara untuk mengambil Pusaka I.',
     progressLabel: 'FRAGMEN',
     total: 3,
-    help: 'Gunakan Dash (Shift) & Keris (K) melawan ular batu. Pecahkan kendi untuk koin dan hati jamu!',
+    help: 'Waspadai Kala Api & Buto Batu! Pecahkan kendi & peti harta untuk buff Bara/Kilat/Tirta.',
     next: 'bali',
     spawn: [480, 444],
     map: {
@@ -56,8 +60,10 @@ export const LEVEL_DEFINITIONS = {
     chapter: 'BAB 02',
     num: '02',
     title: 'SIMBOL PENJAGA BALI',
-    tagline: 'Taman Tirta • Bisikan Kolam Koi & Candi Bentar',
+    tagline: 'Taman Tirta • Kolam Koi, Kamboja & Candi Bentar',
     region: 'TAMAN PURA',
+    cultureTag: 'PENJOR & KAMBOJA',
+    wawasan: 'Candi Bentar terbelah simetris melambangkan keseimbangan baik dan buruk (Rwa Bhineda).',
     theme: 'bali',
     surface: 'grass',
     floorTex: 'tile-grass-bali',
@@ -68,7 +74,7 @@ export const LEVEL_DEFINITIONS = {
     relicObjective: 'Ambil Pusaka II di balik Candi Bentar utara.',
     progressLabel: 'SIMBOL',
     total: 4,
-    help: 'Setiap prasasti menyebut urutannya — cek lagi lewat Jurnal (I). Bicara pada Tetua Taman!',
+    help: 'Setiap prasasti menyebut urutannya — cek lagi lewat Jurnal (I). Kalahkan Barong Bayangan!',
     next: 'sumatra',
     spawn: [480, 446],
     map: {
@@ -82,8 +88,10 @@ export const LEVEL_DEFINITIONS = {
     chapter: 'BAB 03',
     num: '03',
     title: 'JEJAK BATA MERAH',
-    tagline: 'Muaro Jambi • Senja Emas di Reruntuhan Bata',
+    tagline: 'Muaro Jambi & Minangkabau • Songket Emas',
     region: 'RERUNTUHAN BATA',
+    cultureTag: 'RUMAH GADANG & SONGKET',
+    wawasan: 'Atap gonjong Rumah Gadang yang melengkung ke atas melambangkan semangat menjunjung adat.',
     theme: 'sumatra',
     surface: 'stone',
     floorTex: 'tile-brick-sumatra',
@@ -94,7 +102,7 @@ export const LEVEL_DEFINITIONS = {
     relicObjective: 'Ambil Pusaka III di Ruang Pusaka utara.',
     progressLabel: 'ARTEFAK',
     total: 3,
-    help: 'Topeng, Genta, dan Cakra tersebar di tiga sisi reruntuhan. Waspadai prajurit bata!',
+    help: 'Pecahkan Guci Api merah di dekat musuh untuk ledakan berantai! Kumpulkan combo x5 untuk MODE SAKTI.',
     next: 'final',
     spawn: [480, 446],
     map: {
@@ -108,8 +116,10 @@ export const LEVEL_DEFINITIONS = {
     chapter: 'AKHIR 04',
     num: '04',
     title: 'RUANG INGATAN',
-    tagline: 'Surya Majapahit • Penyatuan Tiga Warisan',
+    tagline: 'Bhinneka Tunggal Ika • Penyatuan Nusantara',
     region: 'ALTAR PUSAKA',
+    cultureTag: 'SURYA MAJAPAHIT',
+    wawasan: 'Dari Sabang sampai Merauke, keberagaman budaya adalah pusaka terbesar bangsa Indonesia.',
     theme: 'final',
     surface: 'stone',
     floorTex: 'tile-cosmic',
@@ -120,7 +130,7 @@ export const LEVEL_DEFINITIONS = {
     relicObjective: 'Temukan pesan terakhir Kakek.',
     progressLabel: 'ALTAR',
     total: 3,
-    help: 'Aktifkan ketiga altar agar berkas cahaya emas menyatu di tengah Surya Majapahit!',
+    help: 'Aktifkan ketiga altar agar berkas cahaya Bhinneka menyatu di tengah Surya Majapahit!',
     next: 'ending',
     spawn: [480, 444],
     map: {
@@ -132,12 +142,20 @@ export const LEVEL_DEFINITIONS = {
 };
 
 export const COLLECTIBLE_INFO = {
-  'c-keris-mini': { name: 'Keris Miniatur', desc: 'Cinderamata tempa lama yang biasa disimpan Kakek di lemari jati.' },
-  'c-lontar': { name: 'Lontar Aksara', desc: 'Lembar daun lontar bertuliskan doa keselamatan bagi pengelana.' },
-  'c-canang': { name: 'Lencana Teratai', desc: 'Ornamen kuningan berbentuk teratai dari kolam suci taman pura.' },
-  'c-songket': { name: 'Perca Songket', desc: 'Potongan benang emas tenun kuno yang berkilau diterpa senja.' },
-  'c-bintang': { name: 'Bintang Kompas', desc: 'Jarum penunjuk utara emas peninggalan terakhir Kakek.' },
+  'c-keris-mini': { name: 'Keris Miniatur', desc: 'Cinderamata tempa Jawa yang biasa disimpan Kakek di lemari jati.' },
+  'c-lontar': { name: 'Lontar Aksara', desc: 'Lembar daun lontar Nusantara bertuliskan doa keselamatan bagi pengelana.' },
+  'c-canang': { name: 'Lencana Teratai', desc: 'Ornamen kuningan Bali berbentuk teratai dari kolam suci taman pura.' },
+  'c-songket': { name: 'Perca Songket', desc: 'Potongan benang emas tenun Sumatera yang berkilau diterpa senja.' },
+  'c-bintang': { name: 'Bintang Kompas', desc: 'Jarum penunjuk utara emas pemersatu penjelajah seluruh kepulauan.' },
 };
+
+export const NUSANTARA_TRIVIA = [
+  'Tahukah kamu? Indonesia memiliki lebih dari 17.000 pulau & 1.300 suku bangsa!',
+  'Rumah Joglo Jawa, Candi Bentar Bali, dan Rumah Gadang Sumatera sama-sama tahan gempa.',
+  'Batik diakui UNESCO sebagai Warisan Budaya Takbenda Kemanusiaan sejak 2009.',
+  'Tenun Songket Sumatera ditenun menggunakan benang emas asli yang berkilau indah.',
+  'Semboyan Bhinneka Tunggal Ika berasal dari Kitab Sutasoma karya Mpu Tantular.',
+];
 
 export function getLevelDefinition(id) {
   return LEVEL_DEFINITIONS[id] || LEVEL_DEFINITIONS.training;

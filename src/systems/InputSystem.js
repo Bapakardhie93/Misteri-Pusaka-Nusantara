@@ -1,7 +1,7 @@
 export class InputSystem {
   constructor(scene) {
     this.scene = scene;
-    this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,E,SPACE,ENTER,I,TAB,H,M,K,J,L,Q,U,B,ESC');
+    this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,E,SPACE,ENTER,I,TAB,H,M,N,G,R,K,J,L,Q,U,B,ESC');
     this.actionHandlers = {};
     this.boundEvents = [];
     this.bindDefaults();
@@ -10,6 +10,9 @@ export class InputSystem {
   bindDefaults() {
     this.on('interact', () => this.scene.handleConfirmKey?.() ?? this.scene.interact());
     this.on('inventory', () => this.scene.inventory());
+    this.on('encyclopedia', () => this.scene.encyclopediaPanel?.());
+    this.on('book', () => this.scene.bookPanel?.());
+    this.on('pusakaSkill', () => this.scene.usePusakaSkill?.());
     this.on('hint', () => this.scene.hint());
     this.on('map', () => this.scene.mapPanel());
     this.on('shop', () => this.scene.shopPanel?.());
@@ -32,6 +35,9 @@ export class InputSystem {
     bind('keydown-ENTER', 'interact');
     bind('keydown-I', 'inventory');
     bind('keydown-TAB', 'inventory');
+    bind('keydown-N', 'encyclopedia');
+    bind('keydown-G', 'book');
+    bind('keydown-R', 'pusakaSkill');
     bind('keydown-H', 'hint');
     bind('keydown-M', 'map');
     bind('keydown-B', 'shop');

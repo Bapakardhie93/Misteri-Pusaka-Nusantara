@@ -214,9 +214,9 @@ export function drawBoss(g, kind = 'bali', hurt = false, frame = 0, telegraph = 
     g.strokeCircle(0, 0, (telegraph ? 32 : 28) * s);
   }
 
-  const mainCol = hurt ? 0xffc6a8 : kind === 'final' ? 0x262448 : kind === 'sumatra' ? 0x6e2820 : 0x223838;
-  const trimCol = hurt ? 0xffffff : enraged ? 0xff6b42 : PAL.goldBright;
-  const eyeCol = enraged ? 0xff4e38 : kind === 'final' ? 0x86e2f2 : 0xffb84a;
+  const mainCol = hurt ? 0xffc6a8 : kind === 'final' ? 0x262448 : kind === 'sumatra' ? 0x6e2820 : kind === 'jawa' ? 0x3b484a : 0x223838;
+  const trimCol = hurt ? 0xffffff : enraged ? 0xff6b42 : kind === 'jawa' ? 0x86e2f2 : PAL.goldBright;
+  const eyeCol = enraged ? 0xff4e38 : kind === 'final' ? 0x86e2f2 : kind === 'jawa' ? 0xffe296 : 0xffb84a;
 
   // Flowing cloak/mane
   g.fillStyle(mainCol, 1);
@@ -968,10 +968,287 @@ export function createInteractable(scene, x, y, kind, symbolKey = null) {
     drawStar(g, -2, -5, 4, PAL.goldBright);
     g.lineStyle(2, PAL.blue, 0.95);
     g.strokeCircle(0, -2, 13);
-  } else if (kind === 'npc') {
+  } else if (kind === 'npc' || kind === 'quizNpc') {
     drawNPC(g, symbolKey || 'jawa', 0);
+    if (kind === 'quizNpc') {
+      g.fillStyle(PAL.goldBright, 0.95);
+      g.fillCircle(0, -30, 8);
+      g.fillStyle(0x16242c, 1);
+      g.fillRect(-2, -34, 4, 5);
+      g.fillRect(-2, -27, 4, 2);
+    }
+  } else if (kind === 'portal') {
+    g.fillStyle(PAL.blue, 0.25);
+    g.fillEllipse(0, 0, 32, 46);
+    g.lineStyle(2.5, PAL.goldBright, 0.95);
+    g.strokeEllipse(0, 0, 26, 40);
+    g.fillStyle(0xffffff, 0.85);
+    g.fillEllipse(0, 0, 10, 20);
+  } else if (kind === 'arenaGong') {
+    g.fillStyle(PAL.gold, 0.25);
+    g.fillCircle(0, 0, 24);
+    g.fillStyle(0xc8923e, 1);
+    g.fillCircle(0, 0, 16);
+    g.lineStyle(2, PAL.goldBright, 1);
+    g.strokeCircle(0, 0, 16);
+    g.fillStyle(PAL.goldBright, 1);
+    g.fillCircle(0, 0, 6);
+  } else if (kind === 'book') {
+    // Rich glowing leather-bound Nusantara Reading Book (Kisi-Kisi Ujian)
+    g.fillStyle(PAL.goldBright, 0.25);
+    g.fillCircle(0, -2, 22);
+    g.fillStyle(0x5c2c1c, 1);
+    g.fillRoundedRect(-15, -13, 30, 26, 4);
+    g.lineStyle(2, PAL.goldBright, 0.95);
+    g.strokeRoundedRect(-15, -13, 30, 26, 4);
+    g.fillStyle(0xf6e9c8, 1);
+    g.fillRect(-10, -9, 20, 18);
+    g.fillStyle(0x8c3b28, 1);
+    g.fillRect(-1, -9, 2, 18);
+    g.fillStyle(0x6e472c, 0.85);
+    g.fillRect(-8, -5, 5, 2);
+    g.fillRect(-8, 0, 5, 2);
+    g.fillRect(3, -5, 5, 2);
+    g.fillRect(3, 0, 5, 2);
+    g.fillStyle(0xc83a32, 1);
+    g.fillRect(-2, 9, 4, 8);
+  } else if (kind === 'sacredTorch') {
+    g.fillStyle(PAL.gold, 0.14);
+    g.fillCircle(0, -8, 12);
   } else {
     drawPedestal(g, 0, 8, 38, 26, gold);
   }
   return c;
+}
+
+/** Swaying ceremonial Indonesian Umbul-Umbul cloth banner */
+export function drawUmbulUmbul(g, x, y, scale = 1, color = PAL.brick, secondary = PAL.goldBright, sway = 0) {
+  const s = scale;
+  g.lineStyle(2.5 * s, 0x8a643c, 0.95);
+  g.lineBetween(x, y + 36 * s, x + sway * 0.4, y - 36 * s);
+
+  // Tapered swaying pennant
+  g.fillStyle(color, 0.95);
+  g.beginPath();
+  g.moveTo(x + sway * 0.35, y - 34 * s);
+  g.lineTo(x + 16 * s + sway, y - 24 * s);
+  g.lineTo(x + 13 * s + sway * 0.65, y + 2 * s);
+  g.lineTo(x + 8 * s + sway * 0.3, y + 20 * s);
+  g.lineTo(x + 1, y + 24 * s);
+  g.closePath();
+  g.fillPath();
+
+  g.lineStyle(1.5 * s, secondary, 0.9);
+  g.strokePath();
+  // Small golden tassel at top
+  g.fillStyle(secondary, 1);
+  g.fillCircle(x + sway * 0.4, y - 36 * s, 3 * s);
+}
+
+/** Helper to trace a quadratic curve on Phaser 3 Graphics (which lacks quadraticCurveTo) */
+function traceQuad(g, x0, y0, cx, cy, x1, y1, steps = 10) {
+  for (let i = 1; i <= steps; i += 1) {
+    const t = i / steps;
+    const inv = 1 - t;
+    const px = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
+    const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+    g.lineTo(px, py);
+  }
+}
+
+/** Iconic Minangkabau Rumah Gadang curved gonjong roofline */
+export function drawRumahGadangRoof(g, x, y, scale = 1, roofCol = 0x5c261d, trim = PAL.goldBright) {
+  const s = scale;
+  // Supporting pillars
+  rect(g, x - 92 * s, y + 6 * s, 184 * s, 44 * s, 0x6e3226, PAL.ink, 2);
+  g.fillStyle(trim, 0.4);
+  for (let px = -76; px <= 76; px += 38) {
+    g.fillRect(x + px * s - 4 * s, y + 10 * s, 8 * s, 36 * s);
+  }
+  // Curved triple gonjong peaks
+  g.fillStyle(roofCol, 1);
+  g.beginPath();
+  g.moveTo(x - 118 * s, y - 22 * s); // far left horn tip
+  traceQuad(g, x - 118 * s, y - 22 * s, x - 78 * s, y + 6 * s, x - 48 * s, y - 26 * s);
+  traceQuad(g, x - 48 * s, y - 26 * s, x - 24 * s, y - 2 * s, x, y - 38 * s);
+  traceQuad(g, x, y - 38 * s, x + 24 * s, y - 2 * s, x + 48 * s, y - 26 * s);
+  traceQuad(g, x + 48 * s, y - 26 * s, x + 78 * s, y + 6 * s, x + 118 * s, y - 22 * s);
+  g.lineTo(x + 102 * s, y + 12 * s);
+  g.lineTo(x - 102 * s, y + 12 * s);
+  g.closePath();
+  g.fillPath();
+  g.lineStyle(2.2 * s, trim, 0.92);
+  g.strokePath();
+  // Golden finials
+  [[-118, -22], [-48, -26], [0, -38], [48, -26], [118, -22]].forEach(([dx, dy]) => {
+    g.fillStyle(trim, 1);
+    g.fillCircle(x + dx * s, y + dy * s, 3 * s);
+  });
+}
+
+/** Blooming Balinese Kamboja (Frangipani) tree */
+export function drawKambojaTree(g, x, y, scale = 1) {
+  const s = scale;
+  g.fillStyle(0x070b10, 0.36);
+  g.fillEllipse(x, y + 32 * s, 32 * s, 9 * s);
+  g.fillStyle(0x614433, 1);
+  g.fillRect(x - 4 * s, y + 2 * s, 8 * s, 30 * s);
+  g.fillStyle(PAL.leafDark, 1);
+  [[-14, -10], [0, -18], [14, -10], [-8, 0], [8, 0]].forEach(([dx, dy]) => {
+    g.fillCircle(x + dx * s, y + dy * s, 12 * s);
+  });
+  g.fillStyle(PAL.leafLight, 0.85);
+  [[-10, -14], [4, -16], [12, -8]].forEach(([dx, dy]) => {
+    g.fillCircle(x + dx * s, y + dy * s, 7 * s);
+  });
+  // White-gold Kamboja blossoms
+  [[-14, -12], [-2, -20], [10, -14], [15, -4], [-8, -2], [3, -6]].forEach(([dx, dy]) => {
+    g.fillStyle(0xfff6e2, 0.96);
+    g.fillCircle(x + dx * s, y + dy * s, 3.6 * s);
+    g.fillStyle(PAL.goldBright, 1);
+    g.fillCircle(x + dx * s, y + dy * s, 1.5 * s);
+  });
+}
+
+/** Javanese Brass Gong on carved wooden stand */
+export function drawGongStand(g, x, y, scale = 1) {
+  const s = scale;
+  g.fillStyle(0x070b10, 0.42);
+  g.fillEllipse(x, y + 24 * s, 44 * s, 9 * s);
+  // Carved stand frame
+  rect(g, x - 20 * s, y - 22 * s, 6 * s, 46 * s, 0x5c3424, PAL.ink, 1);
+  rect(g, x + 14 * s, y - 22 * s, 6 * s, 46 * s, 0x5c3424, PAL.ink, 1);
+  rect(g, x - 26 * s, y - 26 * s, 52 * s, 8 * s, 0x7c3e2c, PAL.gold, 1.5);
+  // Hanging bronze gong
+  g.lineStyle(1.5, PAL.goldBright, 0.9);
+  g.lineBetween(x - 6 * s, y - 18 * s, x - 6 * s, y - 8 * s);
+  g.lineBetween(x + 6 * s, y - 18 * s, x + 6 * s, y - 8 * s);
+  g.fillStyle(0xc8923e, 1);
+  g.fillCircle(x, y + 2 * s, 14 * s);
+  g.lineStyle(2, PAL.goldBright, 0.9);
+  g.strokeCircle(x, y + 2 * s, 14 * s);
+  g.fillStyle(PAL.goldBright, 1);
+  g.fillCircle(x, y + 2 * s, 5 * s);
+}
+
+/** Stylized Nusantara Garuda-inspired golden winged crest */
+export function drawGarudaCrest(g, x, y, scale = 1, color = PAL.goldBright, alpha = 0.92) {
+  const s = scale;
+  g.fillStyle(color, alpha * 0.25);
+  g.fillCircle(x, y, 28 * s);
+  g.fillStyle(color, alpha);
+  // Left & Right sweeping wing feathers
+  for (const dir of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(x + dir * 6 * s, y + 4 * s);
+    g.lineTo(x + dir * 42 * s, y - 14 * s);
+    g.lineTo(x + dir * 32 * s, y - 2 * s);
+    g.lineTo(x + dir * 38 * s, y + 4 * s);
+    g.lineTo(x + dir * 24 * s, y + 10 * s);
+    g.lineTo(x + dir * 18 * s, y + 18 * s);
+    g.lineTo(x + dir * 6 * s, y + 12 * s);
+    g.closePath();
+    g.fillPath();
+  }
+  // Central shield
+  g.fillStyle(0xb23a2c, alpha);
+  g.beginPath();
+  g.moveTo(x, y - 16 * s);
+  g.lineTo(x + 12 * s, y - 6 * s);
+  g.lineTo(x + 9 * s, y + 12 * s);
+  g.lineTo(x, y + 20 * s);
+  g.lineTo(x - 9 * s, y + 12 * s);
+  g.lineTo(x - 12 * s, y - 6 * s);
+  g.closePath();
+  g.fillPath();
+  g.lineStyle(1.8 * s, color, alpha);
+  g.strokePath();
+  // Inner golden star
+  g.fillStyle(color, alpha);
+  g.fillCircle(x, y + 1 * s, 4 * s);
+}
+
+/** Merah-Putih-Emas ceremonial ribbon strip */
+export function drawBhinnekaRibbon(g, x, y, w = 220, h = 6) {
+  rect(g, x, y, w, h / 2, 0xc83a32);
+  rect(g, x, y + h / 2, w, h / 2, 0xf7f2e4);
+  g.lineStyle(1, PAL.goldBright, 0.78);
+  g.strokeRect(x, y, w, h);
+}
+
+/** Swift floating fire-spirit enemy (Kala Api) */
+export function drawSpirit(g, scale = 1, hurt = false, frame = 0, telegraph = false) {
+  g.clear();
+  const s = scale;
+  const hover = Math.sin(frame * 0.22) * 4 * s;
+  g.fillStyle(0x060a0f, 0.36);
+  g.fillEllipse(0, 18 * s, 20 * s, 6 * s);
+  if (telegraph) {
+    g.lineStyle(2, PAL.goldBright, 0.92);
+    g.strokeCircle(0, hover, 21 * s);
+  }
+  const outer = hurt ? 0xffffff : 0xff7040;
+  const inner = hurt ? 0xffd2b8 : 0xffe26a;
+  g.fillStyle(outer, 0.32);
+  g.fillCircle(0, hover, 17 * s);
+  g.fillStyle(outer, 0.95);
+  g.beginPath();
+  g.moveTo(0, -18 * s + hover);
+  g.lineTo(12 * s, -2 * s + hover);
+  g.lineTo(9 * s, 10 * s + hover);
+  g.lineTo(0, 15 * s + hover);
+  g.lineTo(-9 * s, 10 * s + hover);
+  g.lineTo(-12 * s, -2 * s + hover);
+  g.closePath();
+  g.fillPath();
+  g.fillStyle(inner, 0.95);
+  g.fillCircle(0, 1 * s + hover, 7 * s);
+  g.fillStyle(0x281010, 1);
+  g.fillRect(-4 * s, -2 * s + hover, 2.5 * s, 4 * s);
+  g.fillRect(1.5 * s, -2 * s + hover, 2.5 * s, 4 * s);
+}
+
+/** Glowing power-up aura pickup (bara = ATK x2, kilat = speed/dash, tirta = shield) */
+export function drawPowerup(g, type = 'bara', frame = 0) {
+  g.clear();
+  const bob = Math.sin(frame * 0.14) * 2.5;
+  const color = type === 'kilat' ? 0x6ce8f8 : type === 'tirta' ? 0x7ef098 : 0xff8c42;
+  g.fillStyle(0x070b10, 0.36);
+  g.fillEllipse(0, 11, 16, 5);
+  g.fillStyle(color, 0.28);
+  g.fillCircle(0, bob, 13);
+  g.lineStyle(2, color, 0.95);
+  g.strokeCircle(0, bob, 9);
+  g.fillStyle(0xffffff, 0.95);
+  if (type === 'kilat') {
+    g.fillTriangle(1, -6 + bob, -4, 1 + bob, 1, 1 + bob);
+    g.fillTriangle(-1, 6 + bob, 4, -1 + bob, -1, -1 + bob);
+  } else if (type === 'tirta') {
+    g.fillCircle(0, 1 + bob, 4.5);
+    g.fillTriangle(0, -6 + bob, -4.5, 0 + bob, 4.5, 0 + bob);
+  } else {
+    g.fillTriangle(0, -7 + bob, -5, 4 + bob, 5, 4 + bob);
+    g.fillStyle(0xffe26a, 1);
+    g.fillTriangle(0, -3 + bob, -2.5, 4 + bob, 2.5, 4 + bob);
+  }
+}
+
+/** Golden glowing bonus treasure chest (Peti Harta Nusantara) */
+export function drawTreasureChest(g, opened = false) {
+  g.clear();
+  g.fillStyle(0x070b10, 0.45);
+  g.fillEllipse(0, 15, 38, 10);
+  rect(g, -18, -7, 36, 20, opened ? 0x422a1e : 0x7e4228, PAL.ink, 2);
+  if (opened) {
+    rect(g, -18, -16, 36, 9, 0x563222, PAL.ink, 2);
+    g.fillStyle(PAL.gold, 0.5);
+    g.fillRect(-12, -5, 24, 5);
+  } else {
+    rect(g, -20, -13, 40, 8, 0xa85b34, PAL.goldBright, 1.5);
+    g.fillStyle(PAL.goldBright, 1);
+    g.fillRect(-5, -4, 10, 9);
+    g.fillStyle(PAL.gold, 0.9);
+    g.fillRect(-14, -7, 4, 20);
+    g.fillRect(10, -7, 4, 20);
+  }
 }
