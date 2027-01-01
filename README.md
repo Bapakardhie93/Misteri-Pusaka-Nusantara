@@ -2,6 +2,8 @@
 
 Prototype web playable 2D top-down pixel art berbasis Phaser.js. Prototype ini mengikuti core loop GDD: **Explore → Observe → Collect → Analyze → Solve → Unlock → Discover**.
 
+Audit teknis dan hasil smoke test tersedia di [AUDIT.md](./AUDIT.md).
+
 ## Keterangan Kelompok 3
 
 | Nama | NIM | Peran |
@@ -48,7 +50,7 @@ Alur utama yang dapat dimainkan:
 4. Jejak Bata Merah Sumatera — tiga artefak dan placement puzzle.
 5. Ruang Ingatan — tiga altar dan pesan terakhir.
 
-Progres, inventory, status puzzle, token hint, pusaka, dan preferensi audio disimpan di Local Storage. Musik, efek UI, langkah, pintu, puzzle, pusaka, serta ambience menggunakan sintesis Web Audio API tanpa file berhak cipta.
+Progres, inventory, status puzzle, token hint, pusaka, dan preferensi audio disimpan di Local Storage. Lobby memakai musik `public/audio/lobby-pusanusa.wav`, Alur 1 memakai `public/audio/alur1-pusanusa.wav`, Alur 2 memakai `public/audio/alur2-pusanusa.wav`, Alur 3 memakai `public/audio/alur3-pusanusa.wav`, Alur 4 memakai `public/audio/alur4-pusanusa.wav`, dan Alur 5 memakai `public/audio/alur5-pusanusa.wav`; semuanya di-loop melalui Web Audio tanpa jeda. Musik gameplay level lain, efek UI, langkah, pintu, puzzle, pusaka, serta ambience tetap menggunakan sintesis Web Audio API.
 
 ## Struktur
 
@@ -69,7 +71,7 @@ src/
 └── main.js
 ```
 
-Visual dibuat prosedural melalui Phaser Graphics: Arka dengan keris, ular, penjaga bayangan, batu, dinding, relief, tanaman, gerbang, peti, altar, pusaka, peta rute, dan UI pixel-style. Rintangan dapat dihindari atau dikalahkan dengan keris, sementara puzzle tetap menjadi inti progres. Tidak ada aset eksternal berlisensi.
+Visual dibuat prosedural melalui Phaser Graphics: Arka dengan keris, ular, penjaga bayangan, batu, dinding, relief, tanaman, gerbang, peti, altar, pusaka, peta rute, dan UI pixel-style. Rintangan dapat dihindari atau dikalahkan dengan keris, sementara puzzle tetap menjadi inti progres. Asset media tambahan adalah musik lobby, Alur 1, Alur 2, Alur 3, Alur 4, dan Alur 5 WAV yang diberikan pengguna.
 
 ## Lisensi aset
 

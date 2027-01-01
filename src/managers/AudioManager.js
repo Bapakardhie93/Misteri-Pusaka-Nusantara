@@ -9,6 +9,24 @@ export class AudioManager {
     this.timer = null;
     this.ambienceSource = null;
     this.ambienceFilter = null;
+    this.lobbyMusic = null;
+    this.lobbyMusicLoad = null;
+    this.lobbyMusicRequested = false;
+    this.alur1Music = null;
+    this.alur1MusicLoad = null;
+    this.alur1MusicRequested = false;
+    this.alur2Music = null;
+    this.alur2MusicLoad = null;
+    this.alur2MusicRequested = false;
+    this.alur3Music = null;
+    this.alur3MusicLoad = null;
+    this.alur3MusicRequested = false;
+    this.alur4Music = null;
+    this.alur4MusicLoad = null;
+    this.alur4MusicRequested = false;
+    this.alur5Music = null;
+    this.alur5MusicLoad = null;
+    this.alur5MusicRequested = false;
     this.theme = '';
     this.stepToggle = false;
   }
@@ -264,8 +282,348 @@ export class AudioManager {
     }
   }
 
-  startTheme(name) {
+  startLobbyMusic() {
     this.unlock();
+    this.stopTheme();
+    this.stopAlur1Music();
+    this.stopAlur2Music();
+    this.stopAlur3Music();
+    this.stopAlur4Music();
+    this.stopAlur5Music();
+    this.lobbyMusicRequested = true;
+    this.theme = 'lobby';
+
+    if (!this.ctx || this.lobbyMusic || this.lobbyMusicLoad) return;
+
+    const assetUrl = `${import.meta.env.BASE_URL}audio/lobby-pusanusa.wav`;
+    this.lobbyMusicLoad = fetch(assetUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Lobby music failed to load: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => this.ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        this.lobbyMusicLoad = null;
+        if (!this.ctx || !this.lobbyMusicRequested) return;
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        // AudioBufferSourceNode loops at the decoded sample boundary, without
+        // a JavaScript timer gap between the end and the next iteration.
+        source.loop = true;
+        source.connect(this.musicGain);
+        source.onended = () => {
+          if (this.lobbyMusic === source) this.lobbyMusic = null;
+        };
+        source.start(0);
+        this.lobbyMusic = source;
+      })
+      .catch(() => {
+        this.lobbyMusicLoad = null;
+        if (this.lobbyMusicRequested) this.startTheme('menu');
+      });
+  }
+
+  startAlur1Music() {
+    this.unlock();
+    this.stopTheme();
+    this.stopLobbyMusic();
+    this.stopAlur2Music();
+    this.stopAlur3Music();
+    this.stopAlur4Music();
+    this.stopAlur5Music();
+    this.alur1MusicRequested = true;
+    this.theme = 'alur1';
+
+    if (!this.ctx || this.alur1Music || this.alur1MusicLoad) return;
+
+    const assetUrl = `${import.meta.env.BASE_URL}audio/alur1-pusanusa.wav`;
+    this.alur1MusicLoad = fetch(assetUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Alur 1 music failed to load: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => this.ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        this.alur1MusicLoad = null;
+        if (!this.ctx || !this.alur1MusicRequested) return;
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.musicGain);
+        source.onended = () => {
+          if (this.alur1Music === source) this.alur1Music = null;
+        };
+        source.start(0);
+        this.alur1Music = source;
+      })
+      .catch(() => {
+        this.alur1MusicLoad = null;
+        if (this.alur1MusicRequested) this.startTheme('training', false);
+      });
+  }
+
+  startAlur2Music() {
+    this.unlock();
+    this.stopTheme();
+    this.stopLobbyMusic();
+    this.stopAlur1Music();
+    this.stopAlur3Music();
+    this.stopAlur4Music();
+    this.stopAlur5Music();
+    this.alur2MusicRequested = true;
+    this.theme = 'alur2';
+
+    if (!this.ctx || this.alur2Music || this.alur2MusicLoad) return;
+
+    const assetUrl = `${import.meta.env.BASE_URL}audio/alur2-pusanusa.wav`;
+    this.alur2MusicLoad = fetch(assetUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Alur 2 music failed to load: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => this.ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        this.alur2MusicLoad = null;
+        if (!this.ctx || !this.alur2MusicRequested) return;
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.musicGain);
+        source.onended = () => {
+          if (this.alur2Music === source) this.alur2Music = null;
+        };
+        source.start(0);
+        this.alur2Music = source;
+      })
+      .catch(() => {
+        this.alur2MusicLoad = null;
+        if (this.alur2MusicRequested) this.startTheme('jawa', false);
+      });
+  }
+
+  startAlur3Music() {
+    this.unlock();
+    this.stopTheme();
+    this.stopLobbyMusic();
+    this.stopAlur1Music();
+    this.stopAlur2Music();
+    this.stopAlur4Music();
+    this.stopAlur5Music();
+    this.alur3MusicRequested = true;
+    this.theme = 'alur3';
+
+    if (!this.ctx || this.alur3Music || this.alur3MusicLoad) return;
+
+    const assetUrl = `${import.meta.env.BASE_URL}audio/alur3-pusanusa.wav`;
+    this.alur3MusicLoad = fetch(assetUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Alur 3 music failed to load: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => this.ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        this.alur3MusicLoad = null;
+        if (!this.ctx || !this.alur3MusicRequested) return;
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.musicGain);
+        source.onended = () => {
+          if (this.alur3Music === source) this.alur3Music = null;
+        };
+        source.start(0);
+        this.alur3Music = source;
+      })
+      .catch(() => {
+        this.alur3MusicLoad = null;
+        if (this.alur3MusicRequested) this.startTheme('bali', false);
+      });
+  }
+
+  startAlur4Music() {
+    this.unlock();
+    this.stopTheme();
+    this.stopLobbyMusic();
+    this.stopAlur1Music();
+    this.stopAlur2Music();
+    this.stopAlur3Music();
+    this.stopAlur5Music();
+    this.alur4MusicRequested = true;
+    this.theme = 'alur4';
+
+    if (!this.ctx || this.alur4Music || this.alur4MusicLoad) return;
+
+    const assetUrl = `${import.meta.env.BASE_URL}audio/alur4-pusanusa.wav`;
+    this.alur4MusicLoad = fetch(assetUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Alur 4 music failed to load: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => this.ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        this.alur4MusicLoad = null;
+        if (!this.ctx || !this.alur4MusicRequested) return;
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.musicGain);
+        source.onended = () => {
+          if (this.alur4Music === source) this.alur4Music = null;
+        };
+        source.start(0);
+        this.alur4Music = source;
+      })
+      .catch(() => {
+        this.alur4MusicLoad = null;
+        if (this.alur4MusicRequested) this.startTheme('sumatra', false);
+      });
+  }
+
+  startAlur5Music() {
+    this.unlock();
+    this.stopTheme();
+    this.stopLobbyMusic();
+    this.stopAlur1Music();
+    this.stopAlur2Music();
+    this.stopAlur3Music();
+    this.stopAlur4Music();
+    this.alur5MusicRequested = true;
+    this.theme = 'alur5';
+
+    if (!this.ctx || this.alur5Music || this.alur5MusicLoad) return;
+
+    const assetUrl = `${import.meta.env.BASE_URL}audio/alur5-pusanusa.wav`;
+    this.alur5MusicLoad = fetch(assetUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Alur 5 music failed to load: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => this.ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        this.alur5MusicLoad = null;
+        if (!this.ctx || !this.alur5MusicRequested) return;
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.musicGain);
+        source.onended = () => {
+          if (this.alur5Music === source) this.alur5Music = null;
+        };
+        source.start(0);
+        this.alur5Music = source;
+      })
+      .catch(() => {
+        this.alur5MusicLoad = null;
+        if (this.alur5MusicRequested) this.startTheme('final', false);
+      });
+  }
+
+  stopLobbyMusic() {
+    this.lobbyMusicRequested = false;
+    if (!this.lobbyMusic) return;
+    try {
+      this.lobbyMusic.stop();
+      this.lobbyMusic.disconnect();
+    } catch {
+      // The source may already have ended or been disconnected.
+    }
+    this.lobbyMusic = null;
+  }
+
+  stopAlur1Music() {
+    this.alur1MusicRequested = false;
+    if (!this.alur1Music) return;
+    try {
+      this.alur1Music.stop();
+      this.alur1Music.disconnect();
+    } catch {
+      // The source may already have ended or been disconnected.
+    }
+    this.alur1Music = null;
+  }
+
+  stopAlur2Music() {
+    this.alur2MusicRequested = false;
+    if (!this.alur2Music) return;
+    try {
+      this.alur2Music.stop();
+      this.alur2Music.disconnect();
+    } catch {
+      // The source may already have ended or been disconnected.
+    }
+    this.alur2Music = null;
+  }
+
+  stopAlur3Music() {
+    this.alur3MusicRequested = false;
+    if (!this.alur3Music) return;
+    try {
+      this.alur3Music.stop();
+      this.alur3Music.disconnect();
+    } catch {
+      // The source may already have ended or been disconnected.
+    }
+    this.alur3Music = null;
+  }
+
+  stopAlur4Music() {
+    this.alur4MusicRequested = false;
+    if (!this.alur4Music) return;
+    try {
+      this.alur4Music.stop();
+      this.alur4Music.disconnect();
+    } catch {
+      // The source may already have ended or been disconnected.
+    }
+    this.alur4Music = null;
+  }
+
+  stopAlur5Music() {
+    this.alur5MusicRequested = false;
+    if (!this.alur5Music) return;
+    try {
+      this.alur5Music.stop();
+      this.alur5Music.disconnect();
+    } catch {
+      // The source may already have ended or been disconnected.
+    }
+    this.alur5Music = null;
+  }
+
+  startTheme(name, useCustomTrack = true) {
+    if (name === 'training' && useCustomTrack) {
+      this.startAlur1Music();
+      return;
+    }
+    if (name === 'jawa' && useCustomTrack) {
+      this.startAlur2Music();
+      return;
+    }
+    if (name === 'bali' && useCustomTrack) {
+      this.startAlur3Music();
+      return;
+    }
+    if (name === 'sumatra' && useCustomTrack) {
+      this.startAlur4Music();
+      return;
+    }
+    if (name === 'final' && useCustomTrack) {
+      this.startAlur5Music();
+      return;
+    }
+    this.unlock();
+    this.stopAlur1Music();
+    this.stopAlur2Music();
+    this.stopAlur3Music();
+    this.stopAlur4Music();
+    this.stopAlur5Music();
+    this.stopLobbyMusic();
     if (this.theme === name && this.timer) return;
     this.stopTheme();
     this.theme = name;

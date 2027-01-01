@@ -46,7 +46,7 @@ export class MenuScene extends Phaser.Scene {
     this.clouds = [];
     this.fireflies = [];
     this.banners = [];
-    this.audio.startTheme('menu');
+    this.audio.startLobbyMusic();
 
     this.drawBackdrop();
     this.drawMenu();
